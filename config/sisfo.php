@@ -17,6 +17,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Proxy Tepercaya
+    |--------------------------------------------------------------------------
+    |
+    | Alamat proxy yang header X-Forwarded-For/Proto/Port-nya dipercaya.
+    | Production: cloudflared menembak ke http://15.15.15.102 di VM yang sama,
+    | jadi isi SISFO_TRUSTED_PROXIES=15.15.15.102,127.0.0.1. Pisahkan dengan koma.
+    |
+    */
+
+    'proxy_tepercaya' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('SISFO_TRUSTED_PROXIES', '127.0.0.1,::1')),
+    ))),
+
+    /*
+    |--------------------------------------------------------------------------
     | Modul yang Sedang Dikembangkan
     |--------------------------------------------------------------------------
     |
