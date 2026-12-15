@@ -15,4 +15,29 @@ return [
 
     'domain' => env('SISFO_DOMAIN', 'sisfo.test'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Modul yang Sedang Dikembangkan
+    |--------------------------------------------------------------------------
+    |
+    | Subdomain => keterangan. Setiap subdomain di sini menampilkan halaman
+    | "Sedang Dalam Pengembangan". Hapus entrinya begitu modulnya dibuat.
+    | Subdomain yang sama juga harus didaftarkan di aaPanel dan /etc/hosts.
+    |
+    */
+
+    'modul_segera' => [
+        'admin' => ['nama' => 'Admin', 'deskripsi' => 'Pengelolaan pengguna, hak akses, dan sinkron data Dapodik.'],
+        'administrasi' => ['nama' => 'Administrasi', 'deskripsi' => 'Persuratan dan dokumen administrasi sekolah.'],
+        'bk' => ['nama' => 'Bimbingan Konseling', 'deskripsi' => 'Catatan kasus dan layanan konseling siswa.'],
+        'bkk' => ['nama' => 'Bursa Kerja Khusus', 'deskripsi' => 'Informasi lowongan kerja dan tracer studi alumni.'],
+        'pkl' => ['nama' => 'PKL / Magang', 'deskripsi' => 'Penempatan dan monitoring praktik kerja lapangan.'],
+        'piket' => ['nama' => 'Piket', 'deskripsi' => 'Jurnal dan catatan guru piket harian.'],
+        'presensi' => ['nama' => 'Presensi', 'deskripsi' => 'Kehadiran siswa dan guru.'],
+        'kesiswaan' => ['nama' => 'Kesiswaan', 'deskripsi' => 'Tata tertib, pelanggaran, dan prestasi siswa.'],
+        'jurusan' => ['nama' => 'Jurusan', 'deskripsi' => 'Informasi dan kegiatan program keahlian.'],
+        'sarpras' => ['nama' => 'Sarana Prasarana', 'deskripsi' => 'Inventaris dan peminjaman sarana prasarana.'],
+        'spmb' => ['nama' => 'SPMB', 'deskripsi' => 'Sistem penerimaan murid baru.'],
+    ],
+
 ];
