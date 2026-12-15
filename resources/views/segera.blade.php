@@ -2,6 +2,16 @@
 @php
     $daftarModul = config('sisfo.modul_segera', []);
     $modul = $subdomain !== null ? $daftarModul[$subdomain] : null;
+
+    $kataMutiara = collect([
+        ['Roma tidak dibangun dalam sehari.', 'Peribahasa'],
+        ['Sedikit demi sedikit, lama-lama menjadi bukit.', 'Peribahasa'],
+        ['Berakit-rakit ke hulu, berenang-renang ke tepian. Bersakit-sakit dahulu, bersenang-senang kemudian.', 'Pantun lama'],
+        ['Di mana ada kemauan, di situ ada jalan.', 'Peribahasa'],
+        ['Ing ngarsa sung tuladha, ing madya mangun karsa, tut wuri handayani.', 'Ki Hajar Dewantara'],
+        ['Pendidikan adalah senjata paling ampuh yang bisa kamu gunakan untuk mengubah dunia.', 'Nelson Mandela'],
+        ['Orang boleh pandai setinggi langit, tapi selama ia tidak menulis, ia akan hilang di dalam masyarakat dan dari sejarah.', 'Pramoedya Ananta Toer'],
+    ])->random();
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -37,6 +47,11 @@
                 <p class="mx-auto mt-3 max-w-xl text-slate-600">
                     {{ $modul['deskripsi'] ?? 'Layanan digital sekolah sedang disiapkan. Modul akan dibuka bertahap.' }}
                 </p>
+
+                <figure class="mx-auto mt-8 max-w-lg border-l-4 border-sky-300 pl-4 text-left">
+                    <blockquote class="italic text-slate-700">&ldquo;{{ $kataMutiara[0] }}&rdquo;</blockquote>
+                    <figcaption class="mt-2 text-sm text-slate-500">&mdash; {{ $kataMutiara[1] }}</figcaption>
+                </figure>
             </div>
 
             @if ($modul === null)
