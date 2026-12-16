@@ -19,7 +19,7 @@ return new class extends Migration
             $table->foreign('peserta_didik_id')->references('peserta_didik_id')->on('master_siswa')->cascadeOnDelete();
             $table->timestamps();
 
-            $table->unique(['rombongan_belajar_id', 'peserta_didik_id']);
+            $table->unique(['rombongan_belajar_id', 'peserta_didik_id'], 'master_anggota_rombel_rombel_siswa_unique');
             $table->index('peserta_didik_id');
         });
     }
