@@ -33,6 +33,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Zona Waktu Tampilan
+    |--------------------------------------------------------------------------
+    |
+    | Waktu disimpan di database dalam zona waktu aplikasi (UTC) dan hanya
+    | diubah ke zona waktu ini saat ditampilkan ke pengguna.
+    |
+    */
+
+    'zona_waktu' => 'Asia/Jakarta',
+
+    /*
+    |--------------------------------------------------------------------------
     | Modul yang Sedang Dikembangkan
     |--------------------------------------------------------------------------
     |
@@ -43,7 +55,6 @@ return [
     */
 
     'modul_segera' => [
-        'admin' => ['nama' => 'Admin', 'deskripsi' => 'Pengelolaan pengguna, hak akses, dan sinkron data Dapodik.'],
         'administrasi' => ['nama' => 'Administrasi', 'deskripsi' => 'Persuratan dan dokumen administrasi sekolah.'],
         'bk' => ['nama' => 'Bimbingan Konseling', 'deskripsi' => 'Catatan kasus dan layanan konseling siswa.'],
         'bkk' => ['nama' => 'Bursa Kerja Khusus', 'deskripsi' => 'Informasi lowongan kerja dan tracer studi alumni.'],

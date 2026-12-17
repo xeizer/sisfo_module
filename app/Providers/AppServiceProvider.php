@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -22,6 +24,12 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->percayaiProxy();
+
+        /*
+         * Super-admin lolos semua pengecekan izin. Selalu cek izin lewat can()/Gate,
+         * bukan hasPermissionTo()/hasRole(), supaya aturan ini berlaku.
+         */
+        Gate::before(fn (User $user): ?bool => $user->isSuperAdmin() ? true : null);
     }
 
     /**

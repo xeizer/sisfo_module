@@ -47,7 +47,7 @@ class HalamanSegeraTest extends TestCase
         $user = User::factory()->create(['name' => 'Operator Sekolah']);
 
         $this->actingAs($user)
-            ->get('http://admin.'.config('sisfo.domain').'/')
+            ->get('http://bk.'.config('sisfo.domain').'/')
             ->assertOk()
             ->assertSee('Operator Sekolah')
             ->assertDontSee('>Masuk<', false);
