@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\User;
+use App\Modules\Admin\Enums\IzinAdmin;
 use App\Modules\Master\Models\Gtk;
 use App\Modules\Master\Models\LogSync;
 use App\Modules\Master\Models\Rombel;
@@ -36,9 +37,9 @@ class AdminTest extends TestCase
 
         $this->actingAs($superAdmin)->get(self::URL_ADMIN)->assertOk();
 
-        $this->assertTrue(Gate::forUser($superAdmin)->allows('akses-admin'));
+        $this->assertTrue(Gate::forUser($superAdmin)->allows(IzinAdmin::AksesAdmin->value));
         $this->assertTrue(Gate::forUser($superAdmin)->allows('izin-yang-belum-didefinisikan'));
-        $this->assertFalse(Gate::forUser(User::factory()->create())->allows('akses-admin'));
+        $this->assertFalse(Gate::forUser(User::factory()->create())->allows(IzinAdmin::AksesAdmin->value));
     }
 
     public function test_layout_admin_berisi_admin_area_menu_dan_bar_atas(): void

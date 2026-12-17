@@ -5,7 +5,7 @@
             ['label' => 'Beranda', 'ikon' => 'home', 'route' => 'admin.beranda'],
         ]],
         ['label' => 'Pengguna', 'menu' => [
-            ['label' => 'Pengguna', 'ikon' => 'users', 'segera' => true],
+            ['label' => 'Pengguna', 'ikon' => 'users', 'route' => 'admin.pengguna', 'izin' => 'viewAny', 'izinModel' => \App\Models\User::class],
             ['label' => 'Hak Akses', 'ikon' => 'shield-check', 'segera' => true],
         ]],
         ['label' => 'Data', 'menu' => [
@@ -28,6 +28,15 @@
             ]],
         ]],
     ];
+
+    // Sembunyikan menu yang tidak boleh dibuka pengguna ini.
+    foreach ($kelompokMenu as $i => $kelompok) {
+        $kelompokMenu[$i]['menu'] = array_values(array_filter(
+            $kelompok['menu'],
+            fn (array $item): bool => ! isset($item['izin']) || auth()->user()->can($item['izin'], $item['izinModel'] ?? []),
+        ));
+    }
+    $kelompokMenu = array_values(array_filter($kelompokMenu, fn (array $kelompok): bool => $kelompok['menu'] !== []));
 
     // Breadcrumb otomatis: cari menu (atau submenu) yang cocok dengan route aktif.
     $remah = ['Admin'];

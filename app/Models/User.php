@@ -8,10 +8,13 @@ use App\Modules\Master\Models\Siswa;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Spatie\Permission\Traits\HasRoles;
 
 /**
  * Akun login. Kolom super_admin_slot sengaja tidak fillable:
@@ -22,7 +25,7 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, HasRoles, Notifiable;
 
     /**
      * Nilai bawaan, disamakan dengan default kolom di database.
@@ -69,6 +72,18 @@ class User extends Authenticatable
     public function siswa(): BelongsTo
     {
         return $this->belongsTo(Siswa::class, 'peserta_didik_id', 'peserta_didik_id');
+    }
+
+    /**
+     * Sembunyikan super-admin dari daftar pengguna. Sengaja scope lokal,
+     * bukan global scope, supaya login super-admin tidak terganggu.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function tanpaSuperAdmin(Builder $query): void
+    {
+        $query->whereNull('super_admin_slot');
     }
 
     public function isSuperAdmin(): bool
