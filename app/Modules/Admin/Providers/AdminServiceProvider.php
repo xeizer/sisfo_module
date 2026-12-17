@@ -39,6 +39,8 @@ class AdminServiceProvider extends ServiceProvider
             ->group(function (): void {
                 Route::livewire('/', 'admin::beranda')->name('beranda');
                 Route::livewire('/pengguna', 'admin::pengguna')->name('pengguna');
+                Route::livewire('/akun-gtk', 'admin::akun-gtk')->name('akun-gtk');
+                Route::livewire('/akun-siswa', 'admin::akun-siswa')->name('akun-siswa');
             });
     }
 }

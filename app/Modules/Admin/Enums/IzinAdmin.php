@@ -11,4 +11,5 @@ enum IzinAdmin: string
     case AksesAdmin = 'admin.akses';
     case LihatPengguna = 'admin.pengguna.lihat';
     case KelolaPengguna = 'admin.pengguna.kelola';
+    case BuatAkun = 'admin.akun.buat';
 }

@@ -21,6 +21,14 @@ class UserPolicy
     }
 
     /**
+     * Boleh membuat akun GTK/siswa dari data Master.
+     */
+    public function create(User $user): bool
+    {
+        return $user->can(IzinAdmin::BuatAkun->value);
+    }
+
+    /**
      * Boleh mengubah akun: aktif/nonaktif dan reset password.
      * Tidak untuk akun sendiri, super-admin, atau sesama admin.
      */

@@ -6,6 +6,8 @@
         ]],
         ['label' => 'Pengguna', 'menu' => [
             ['label' => 'Pengguna', 'ikon' => 'users', 'route' => 'admin.pengguna', 'izin' => 'viewAny', 'izinModel' => \App\Models\User::class],
+            ['label' => 'Akun GTK', 'ikon' => 'user-plus', 'route' => 'admin.akun-gtk', 'izin' => 'create', 'izinModel' => \App\Models\User::class],
+            ['label' => 'Akun Siswa', 'ikon' => 'academic-cap', 'route' => 'admin.akun-siswa', 'izin' => 'create', 'izinModel' => \App\Models\User::class],
             ['label' => 'Hak Akses', 'ikon' => 'shield-check', 'segera' => true],
         ]],
         ['label' => 'Data', 'menu' => [
@@ -73,12 +75,12 @@
             desktop() { return window.matchMedia('(min-width: 1024px)').matches },
         }"
         @keydown.escape.window="laci = false"
-        class="min-h-screen lg:flex lg:gap-4 lg:p-4">
+        class="min-h-screen lg:flex lg:gap-4 lg:p-4 print:block print:p-0">
         {{-- Latar gelap saat sidebar dibuka di layar kecil --}}
-        <div x-show="laci" x-cloak x-transition.opacity @click="laci = false" class="fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-sm lg:hidden"></div>
+        <div x-show="laci" x-cloak x-transition.opacity @click="laci = false" class="print:hidden fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-sm lg:hidden"></div>
 
         <aside :class="{ 'translate-x-0!': laci, 'lg:w-20': ciut }"
-            class="fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col bg-white text-sm shadow-xl transition-all duration-200 lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)] lg:translate-none lg:rounded-2xl lg:shadow-sm lg:ring-1 lg:ring-slate-200">
+            class="print:hidden fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col bg-white text-sm shadow-xl transition-all duration-200 lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)] lg:translate-none lg:rounded-2xl lg:shadow-sm lg:ring-1 lg:ring-slate-200">
             <div class="flex h-20 shrink-0 items-center gap-3 px-5" :class="{ 'lg:justify-center lg:px-0': ciut }">
                 <a href="{{ route('admin.beranda') }}" wire:navigate class="flex min-w-0 items-center gap-3">
                     <img src="{{ asset('images/logo.png') }}" alt="Logo SMKN 7 Pontianak" class="size-11 shrink-0 object-contain">
@@ -151,7 +153,7 @@
         </aside>
 
         <div class="flex min-w-0 flex-1 flex-col gap-4">
-            <header class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200/70 bg-white/75 px-4 backdrop-blur-md lg:top-4 lg:rounded-2xl lg:border-0 lg:shadow-sm lg:ring-1 lg:ring-slate-200/70">
+            <header class="print:hidden sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200/70 bg-white/75 px-4 backdrop-blur-md lg:top-4 lg:rounded-2xl lg:border-0 lg:shadow-sm lg:ring-1 lg:ring-slate-200/70">
                 <button type="button" @click="desktop() ? ciut = ! ciut : laci = true"
                     class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900" aria-label="Buka/tutup menu">
                     <x-sisfo.ikon nama="bars-3" />
@@ -238,7 +240,7 @@
                 </div>
             </header>
 
-            <main class="flex-1 px-4 pb-6 lg:px-0">
+            <main class="flex-1 px-4 pb-6 lg:px-0 print:p-0">
                 <x-sisfo.notifikasi />
 
                 {{ $slot }}

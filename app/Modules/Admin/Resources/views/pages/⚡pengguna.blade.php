@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use App\Modules\Admin\Enums\Peran;
+use App\Modules\Admin\Services\PembuatAkun;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Computed;
@@ -18,8 +19,6 @@ use Livewire\WithPagination;
 new #[Layout('admin::layouts.app')] #[Title('Pengguna')] class extends Component
 {
     use WithPagination;
-
-    private const string HURUF_PASSWORD = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
     #[Url(except: '')]
     public string $cari = '';
@@ -92,12 +91,12 @@ new #[Layout('admin::layouts.app')] #[Title('Pengguna')] class extends Component
             : "Akun {$target->name} dinonaktifkan dan tidak bisa login.";
     }
 
-    public function resetPassword(int $userId): void
+    public function resetPassword(int $userId, PembuatAkun $pembuatAkun): void
     {
         $target = $this->muatPengguna($userId);
         $this->authorize('kelola', $target);
 
-        $password = $this->buatPasswordAcak();
+        $password = $pembuatAkun->buatPassword();
 
         $target->update(['password' => $password, 'wajib_ganti_password' => true]);
 
@@ -134,14 +133,6 @@ new #[Layout('admin::layouts.app')] #[Title('Pengguna')] class extends Component
         return User::query()->tanpaSuperAdmin()->findOrFail($userId);
     }
 
-    private function buatPasswordAcak(int $panjang = 10): string
-    {
-        $batas = strlen(self::HURUF_PASSWORD) - 1;
-
-        return collect(range(1, $panjang))
-            ->map(fn (): string => self::HURUF_PASSWORD[random_int(0, $batas)])
-            ->implode('');
-    }
 };
 ?>
 
