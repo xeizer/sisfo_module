@@ -5,13 +5,14 @@ use App\Modules\Master\Models\Rombel;
 use App\Modules\Master\Models\Semester;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
  * Profil pengguna yang sedang login. Hanya menampilkan data milik sendiri; NIK tidak ditampilkan.
  */
-new #[Title('Profil')] class extends Component
+new #[Layout('saya::layouts.app')] #[Title('Profil')] class extends Component
 {
     #[Computed]
     public function user(): User

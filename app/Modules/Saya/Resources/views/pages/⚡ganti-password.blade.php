@@ -1,13 +1,14 @@
 <?php
 
 use Illuminate\Validation\Rules\Password;
+use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
  * Ganti password akun sendiri. Wajib dilakukan bila akun ditandai wajib_ganti_password.
  */
-new #[Title('Ganti password')] class extends Component
+new #[Layout('saya::layouts.app')] #[Title('Ganti password')] class extends Component
 {
     public string $passwordSaatIni = '';
 

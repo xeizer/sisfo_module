@@ -16,12 +16,13 @@ use Livewire\Livewire;
 class SayaServiceProvider extends ServiceProvider
 {
     /**
-     * Daftarkan migration, halaman Livewire, route, middleware, dan command modul Saya.
+     * Daftarkan migration, view (layout), halaman Livewire, route, middleware, dan command modul Saya.
      */
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
 
+        $this->loadViewsFrom(__DIR__.'/../Resources/views', 'saya');
         Livewire::addNamespace('saya', viewPath: __DIR__.'/../Resources/views/pages');
 
         $this->app->make(Router::class)->pushMiddlewareToGroup('web', PastikanAkunBolehDipakai::class);

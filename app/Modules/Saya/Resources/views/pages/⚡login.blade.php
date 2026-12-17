@@ -12,7 +12,7 @@ use Livewire\Component;
 /**
  * Login dengan NISN, NIP, username, atau email.
  */
-new #[Layout('layouts::tamu')] #[Title('Masuk')] class extends Component
+new #[Layout('saya::layouts.tamu')] #[Title('Masuk')] class extends Component
 {
     /**
      * Batas percobaan login gagal per menit untuk kombinasi identitas + IP.
