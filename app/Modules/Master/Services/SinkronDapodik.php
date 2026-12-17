@@ -61,7 +61,7 @@ class SinkronDapodik
         }
 
         $koneksi = KoneksiDapodik::query()->first()
-            ?? throw new DapodikException('Koneksi Dapodik belum diatur. Jalankan: php artisan master:koneksi-dapodik');
+            ?? throw new DapodikException('Koneksi Dapodik belum diatur. Atur di Admin → Pengaturan → Koneksi Dapodik, atau jalankan: php artisan master:koneksi-dapodik');
 
         $kunci = Cache::lock('master:sinkron-dapodik', 600);
 

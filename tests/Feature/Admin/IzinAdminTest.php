@@ -21,7 +21,7 @@ class IzinAdminTest extends TestCase
         }
 
         $this->assertEqualsCanonicalizing(
-            [IzinAdmin::AksesAdmin->value, IzinAdmin::LihatPengguna->value, IzinAdmin::KelolaPengguna->value, IzinAdmin::BuatAkun->value],
+            [IzinAdmin::AksesAdmin->value, IzinAdmin::LihatPengguna->value, IzinAdmin::KelolaPengguna->value, IzinAdmin::BuatAkun->value, IzinAdmin::SinkronDapodik->value],
             Role::findByName(Peran::Admin->value, 'web')->permissions->pluck('name')->all(),
             'Role admin sengaja tidak mendapat izin kelola pengaturan (sementara hanya super-admin).',
         );

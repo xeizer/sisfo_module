@@ -11,7 +11,7 @@
             ['label' => 'Hak Akses', 'ikon' => 'shield-check', 'segera' => true],
         ]],
         ['label' => 'Data', 'menu' => [
-            ['label' => 'Sinkron Dapodik', 'ikon' => 'arrow-path', 'segera' => true],
+            ['label' => 'Sinkron Dapodik', 'ikon' => 'arrow-path', 'route' => 'admin.sinkron', 'izin' => \App\Modules\Admin\Enums\IzinAdmin::SinkronDapodik->value],
             ['label' => 'Data Master', 'ikon' => 'folder', 'anak' => [
                 ['label' => 'Siswa', 'segera' => true],
                 ['label' => 'GTK', 'segera' => true],
