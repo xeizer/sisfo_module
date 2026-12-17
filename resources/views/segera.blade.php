@@ -16,7 +16,7 @@
 <x-sisfo.dokumen :title="$modul['nama'] ?? null" :livewire="false" class="flex flex-col">
     <header class="border-b border-slate-200 bg-white">
         <div class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
-            <a href="{{ route('home') }}" class="font-semibold text-slate-900">Sisfo SMKN 7 Pontianak</a>
+            <a href="{{ route('home') }}" class="font-semibold text-slate-900">{{ \App\Models\Pengaturan::namaLengkap() }}</a>
 
             <x-sisfo.menu-akun />
         </div>
@@ -27,7 +27,7 @@
             <span class="inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800">Sedang Dalam Pengembangan</span>
 
             <h1 class="mt-4 text-2xl font-semibold text-slate-900 sm:text-3xl">
-                {{ $modul['nama'] ?? 'Sistem Informasi SMKN 7 Pontianak' }}
+                {{ $modul['nama'] ?? 'Sistem Informasi '.(\App\Models\Pengaturan::ambil(\App\Models\Pengaturan::NAMA_SEKOLAH)) }}
             </h1>
 
             <p class="mx-auto mt-3 max-w-xl text-slate-600">
@@ -58,5 +58,5 @@
         @endif
     </main>
 
-    <footer class="py-6 text-center text-xs text-slate-500">SMKN 7 Pontianak</footer>
+    <footer class="py-6 text-center text-xs text-slate-500">{{ \App\Models\Pengaturan::ambil(\App\Models\Pengaturan::NAMA_SEKOLAH) }}</footer>
 </x-sisfo.dokumen>

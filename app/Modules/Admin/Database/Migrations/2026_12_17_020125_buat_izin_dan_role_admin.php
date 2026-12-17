@@ -17,7 +17,8 @@ return new class extends Migration
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        $izin = collect(IzinAdmin::cases())
+        // Daftar eksplisit: izin yang ditambahkan belakangan punya migration sendiri.
+        $izin = collect([IzinAdmin::AksesAdmin, IzinAdmin::LihatPengguna, IzinAdmin::KelolaPengguna])
             ->map(fn (IzinAdmin $izin): Permission => Permission::findOrCreate($izin->value, 'web'));
 
         Role::findOrCreate(Peran::Admin->value, 'web')->givePermissionTo($izin);
@@ -31,7 +32,7 @@ return new class extends Migration
 
         Role::query()->where('name', Peran::Admin->value)->where('guard_name', 'web')->delete();
         Permission::query()
-            ->whereIn('name', array_column(IzinAdmin::cases(), 'value'))
+            ->whereIn('name', [IzinAdmin::AksesAdmin->value, IzinAdmin::LihatPengguna->value, IzinAdmin::KelolaPengguna->value])
             ->where('guard_name', 'web')
             ->delete();
 

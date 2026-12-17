@@ -3,7 +3,7 @@
     <header class="border-b border-slate-200 bg-white">
         <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-3">
             <div class="flex items-center gap-6">
-                <a href="{{ route('home') }}" class="font-semibold text-slate-900">Sisfo SMKN 7 Pontianak</a>
+                <a href="{{ route('home') }}" class="font-semibold text-slate-900">{{ \App\Models\Pengaturan::namaLengkap() }}</a>
 
                 <nav class="flex items-center gap-4 text-sm">
                     @foreach (['saya.profil' => 'Profil', 'saya.ganti-password' => 'Ganti password'] as $namaRoute => $label)

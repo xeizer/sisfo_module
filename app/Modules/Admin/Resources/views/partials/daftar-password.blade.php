@@ -45,9 +45,9 @@
     @foreach ($hasil as $akun)
         <div class="break-inside-avoid rounded-lg border border-slate-400 p-4 text-sm text-black">
             <div class="flex items-center gap-2 border-b border-slate-300 pb-2">
-                <img src="{{ asset('images/logo.png') }}" alt="" class="size-8 object-contain">
+                <img src="{{ \App\Models\Pengaturan::urlLogo() }}" alt="" class="size-8 object-contain">
                 <div class="leading-tight">
-                    <p class="font-bold">Akun Sisfo SMKN 7 Pontianak</p>
+                    <p class="font-bold">Akun {{ \App\Models\Pengaturan::namaLengkap() }}</p>
                     <p class="text-xs">{{ route('saya.login') }}</p>
                 </div>
             </div>

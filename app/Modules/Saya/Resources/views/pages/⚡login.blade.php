@@ -97,7 +97,7 @@ new #[Layout('saya::layouts.tamu')] #[Title('Masuk')] class extends Component
 
 <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
     <h1 class="text-lg font-semibold text-slate-900">Masuk</h1>
-    <p class="mt-1 text-sm text-slate-500">Sisfo SMKN 7 Pontianak</p>
+    <p class="mt-1 text-sm text-slate-500">{{ \App\Models\Pengaturan::namaLengkap() }}</p>
 
     <form wire:submit="masuk" class="mt-6 space-y-4">
         <div>

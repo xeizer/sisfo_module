@@ -10,7 +10,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-        <title>{{ $title ? $title.' · ' : '' }}Sisfo SMKN 7 Pontianak</title>
+        <title>{{ $title ? $title.' · ' : '' }}{{ \App\Models\Pengaturan::namaLengkap() }}</title>
 
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

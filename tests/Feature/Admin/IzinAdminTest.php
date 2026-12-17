@@ -21,8 +21,9 @@ class IzinAdminTest extends TestCase
         }
 
         $this->assertEqualsCanonicalizing(
-            array_column(IzinAdmin::cases(), 'value'),
+            [IzinAdmin::AksesAdmin->value, IzinAdmin::LihatPengguna->value, IzinAdmin::KelolaPengguna->value, IzinAdmin::BuatAkun->value],
             Role::findByName(Peran::Admin->value, 'web')->permissions->pluck('name')->all(),
+            'Role admin sengaja tidak mendapat izin kelola pengaturan (sementara hanya super-admin).',
         );
     }
 

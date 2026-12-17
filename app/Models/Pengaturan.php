@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Pengaturan aplikasi (kunci–nilai) yang dibaca semua modul.
+ * Seluruh isi di-cache dan cache dibuang setiap kali disimpan.
+ */
+#[Table(name: 'pengaturan')]
+#[Fillable(['kunci', 'nilai'])]
+class Pengaturan extends Model
+{
+    public const string NAMA_APLIKASI = 'nama_aplikasi';
+
+    public const string NAMA_SEKOLAH = 'nama_sekolah';
+
+    public const string LOGO = 'logo';
+
+    private const string KUNCI_CACHE = 'pengaturan';
+
+    /** @var array<string, string> */
+    private const array BAWAAN = [
+        self::NAMA_APLIKASI => 'Sisfo',
+        self::NAMA_SEKOLAH => 'SMKN 7 Pontianak',
+    ];
+
+    /**
+     * @return array<string, string|null>
+     */
+    public static function semua(): array
+    {
+        return Cache::rememberForever(self::KUNCI_CACHE, fn (): array => static::query()->pluck('nilai', 'kunci')->all());
+    }
+
+    public static function ambil(string $kunci): ?string
+    {
+        return filled($nilai = static::semua()[$kunci] ?? null) ? $nilai : (self::BAWAAN[$kunci] ?? null);
+    }
+
+    /**
+     * Simpan beberapa pengaturan sekaligus. Nilai null/kosong menghapus pengaturan (kembali ke bawaan).
+     *
+     * @param  array<string, string|null>  $nilai
+     */
+    public static function simpan(array $nilai): void
+    {
+        DB::transaction(function () use ($nilai): void {
+            foreach ($nilai as $kunci => $isi) {
+                if (blank($isi)) {
+                    static::query()->where('kunci', $kunci)->delete();
+                } else {
+                    static::query()->updateOrCreate(['kunci' => $kunci], ['nilai' => $isi]);
+                }
+            }
+        });
+
+        Cache::forget(self::KUNCI_CACHE);
+    }
+
+    /**
+     * Nama lengkap untuk judul, misalnya "Sisfo SMKN 7 Pontianak".
+     */
+    public static function namaLengkap(): string
+    {
+        return static::ambil(self::NAMA_APLIKASI).' '.static::ambil(self::NAMA_SEKOLAH);
+    }
+
+    /**
+     * URL logo: hasil unggahan (disk public) atau logo bawaan di public/images.
+     */
+    public static function urlLogo(): string
+    {
+        $jalur = static::semua()[self::LOGO] ?? null;
+
+        return filled($jalur) ? asset('storage/'.$jalur) : asset('images/logo.png');
+    }
+}

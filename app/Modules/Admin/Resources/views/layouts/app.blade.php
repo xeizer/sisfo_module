@@ -19,7 +19,7 @@
             ]],
         ]],
         ['label' => 'Sistem', 'menu' => [
-            ['label' => 'Pengaturan', 'ikon' => 'adjustments-horizontal', 'segera' => true],
+            ['label' => 'Pengaturan', 'ikon' => 'adjustments-horizontal', 'route' => 'admin.pengaturan', 'izin' => \App\Modules\Admin\Enums\IzinAdmin::KelolaPengaturan->value],
             ['label' => 'Aplikasi Lain', 'ikon' => 'squares-2x2', 'anak' => [
                 ['label' => 'Beranda Sekolah', 'url' => route('home')],
                 ['label' => 'Saya', 'url' => route('saya.profil')],
@@ -83,10 +83,10 @@
             class="print:hidden fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col bg-white text-sm shadow-xl transition-all duration-200 lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)] lg:translate-none lg:rounded-2xl lg:shadow-sm lg:ring-1 lg:ring-slate-200">
             <div class="flex h-20 shrink-0 items-center gap-3 px-5" :class="{ 'lg:justify-center lg:px-0': ciut }">
                 <a href="{{ route('admin.beranda') }}" wire:navigate class="flex min-w-0 items-center gap-3">
-                    <img src="{{ asset('images/logo.png') }}" alt="Logo SMKN 7 Pontianak" class="size-11 shrink-0 object-contain">
+                    <img src="{{ \App\Models\Pengaturan::urlLogo() }}" alt="Logo {{ \App\Models\Pengaturan::ambil(\App\Models\Pengaturan::NAMA_SEKOLAH) }}" class="size-11 shrink-0 object-contain">
                     <span class="min-w-0 leading-tight" :class="{ 'lg:hidden': ciut }">
-                        <span class="block truncate text-base font-extrabold tracking-tight text-slate-900">SISFO</span>
-                        <span class="block truncate text-xs font-medium text-slate-500">SMKN 7 Pontianak</span>
+                        <span class="block truncate text-base font-extrabold tracking-tight text-slate-900 uppercase">{{ \App\Models\Pengaturan::ambil(\App\Models\Pengaturan::NAMA_APLIKASI) }}</span>
+                        <span class="block truncate text-xs font-medium text-slate-500">{{ \App\Models\Pengaturan::ambil(\App\Models\Pengaturan::NAMA_SEKOLAH) }}</span>
                     </span>
                 </a>
                 <button type="button" @click="laci = false" class="ml-auto rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 lg:hidden" aria-label="Tutup menu">
