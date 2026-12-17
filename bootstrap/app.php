@@ -14,6 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo(fn (): string => route('saya.login'));
         $middleware->redirectUsersTo(fn (): string => route('saya.profil'));
+
+        // Putus semua session (termasuk "ingat saya") milik pengguna yang passwordnya berubah.
+        $middleware->authenticateSessions();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
