@@ -19,6 +19,9 @@
                 ['label' => 'Jurusan', 'route' => 'admin.master.jurusan'],
             ]],
         ]],
+        ['label' => 'Informasi Sekolah', 'menu' => [
+            ['label' => 'Profil Sekolah', 'ikon' => 'rectangle-stack', 'route' => 'admin.profil-sekolah', 'izin' => \App\Modules\Admin\Enums\IzinAdmin::KelolaProfil->value],
+        ]],
         ['label' => 'Sistem', 'menu' => [
             ['label' => 'Pengaturan', 'ikon' => 'adjustments-horizontal', 'route' => 'admin.pengaturan', 'izin' => \App\Modules\Admin\Enums\IzinAdmin::KelolaPengaturan->value],
             ['label' => 'Aplikasi Lain', 'ikon' => 'squares-2x2', 'anak' => [

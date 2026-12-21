@@ -2,15 +2,17 @@
     Kerangka HTML bersama untuk semua layout modul.
     Pemakaian: <x-sisfo.dokumen :title="$title ?? null" class="..."> isi body </x-sisfo.dokumen>
     Halaman tanpa komponen Livewire boleh memakai :livewire="false" agar skripnya tidak dimuat.
+    judulPenuh mengganti seluruh <title>; slot "kepala" menambah tag di <head> (mis. meta SEO).
 --}}
-@props(['title' => null, 'livewire' => true])
+@props(['title' => null, 'livewire' => true, 'judulPenuh' => null])
 <!DOCTYPE html>
 <html lang="id">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-        <title>{{ $title ? $title.' · ' : '' }}{{ \App\Models\Pengaturan::namaLengkap() }}</title>
+        <title>{{ $judulPenuh ?? ($title ? $title.' · ' : '').\App\Models\Pengaturan::namaLengkap() }}</title>
+        {{ $kepala ?? '' }}
 
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

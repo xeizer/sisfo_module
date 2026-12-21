@@ -18,6 +18,7 @@ enum IzinAdmin: string
     case LihatMaster = 'admin.master.lihat';
     case KelolaMaster = 'admin.master.kelola';
     case KelolaHakAkses = 'admin.hak-akses.kelola';
+    case KelolaProfil = 'admin.profil.kelola';
 
     public function label(): string
     {
@@ -31,6 +32,7 @@ enum IzinAdmin: string
             self::LihatMaster => 'Lihat Data Master',
             self::KelolaMaster => 'Kelola Data Master',
             self::KelolaHakAkses => 'Kelola hak akses',
+            self::KelolaProfil => 'Kelola profil sekolah',
         };
     }
 
@@ -46,6 +48,7 @@ enum IzinAdmin: string
             self::LihatMaster => 'Melihat data siswa, GTK, rombel, dan jurusan, termasuk data pribadi.',
             self::KelolaMaster => 'Mengubah gelar GTK dan kelompok jurusan.',
             self::KelolaHakAkses => 'Membuat role, mengatur izin, dan anggota role. Pemegangnya bisa memberi dirinya izin apa saja.',
+            self::KelolaProfil => 'Mengubah isi halaman publik sekolah: tagline, sambutan, visi misi, program keahlian, foto, media sosial.',
         };
     }
 

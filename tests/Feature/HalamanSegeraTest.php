@@ -10,15 +10,16 @@ class HalamanSegeraTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_home_menampilkan_daftar_semua_modul(): void
+    public function test_beranda_menampilkan_semua_modul_segera_di_layanan_digital(): void
     {
         $respons = $this->get('http://'.config('sisfo.domain').'/')
             ->assertOk()
-            ->assertSee('Sedang Dalam Pengembangan')
-            ->assertSee('Masuk');
+            ->assertDontSee('Sedang Dalam Pengembangan')
+            ->assertSee('Layanan digital sekolah');
 
-        foreach (config('sisfo.modul_segera') as $modul) {
-            $respons->assertSee($modul['nama']);
+        foreach (config('sisfo.modul_segera') as $subdomain => $modul) {
+            $respons->assertSee($modul['nama'])
+                ->assertSee('http://'.$subdomain.'.'.config('sisfo.domain'), false);
         }
     }
 

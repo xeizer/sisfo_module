@@ -1,0 +1,213 @@
+<?php
+
+namespace App\Modules\Home\Services;
+
+use App\Models\Pengaturan;
+use App\Modules\Master\Models\Gtk;
+use App\Modules\Master\Models\Jurusan;
+use App\Modules\Master\Models\Rombel;
+use App\Modules\Master\Models\Sekolah;
+use App\Modules\Master\Models\Semester;
+use App\Modules\Master\Models\Siswa;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
+
+/**
+ * Data halaman publik sekolah: gabungan profil (Admin → Profil Sekolah), Dapodik, dan Data Master.
+ * Hanya jumlah dan nama kepala sekolah yang diambil dari data orang; tidak ada data pribadi.
+ */
+class DataBeranda
+{
+    private const string KUNCI_CACHE_STATISTIK = 'home.statistik';
+
+    private const int DETIK_CACHE_STATISTIK = 600;
+
+    public function sekolah(): ?Sekolah
+    {
+        return Sekolah::query()->first();
+    }
+
+    /**
+     * Jumlah siswa aktif, GTK aktif, rombel kelas, dan program keahlian semester aktif (cache 10 menit).
+     *
+     * @return array{siswa: int, gtk: int, rombel: int, program: int}
+     */
+    public function statistik(): array
+    {
+        return Cache::remember(self::KUNCI_CACHE_STATISTIK, self::DETIK_CACHE_STATISTIK, fn (): array => [
+            'siswa' => Siswa::query()->yangAktif()->count(),
+            'gtk' => Gtk::query()->yangAktif()->count(),
+            'rombel' => $this->rombelKelasAktif()->count(),
+            'program' => count($this->programKeahlian()),
+        ]);
+    }
+
+    /**
+     * Kepala sekolah aktif dari Data Master (nama_lengkap sudah memuat gelar lokal).
+     */
+    public function kepalaSekolah(): ?Gtk
+    {
+        return Gtk::query()->yangAktif()->where('jenis_ptk', 'Kepala Sekolah')->orderBy('nama')->first();
+    }
+
+    /**
+     * Program keahlian yang punya rombel kelas di semester aktif. Jurusan dengan kelompok yang sama
+     * digabung; jurusan tanpa kelompok tampil sendiri. Nama, deskripsi, dan foto bisa diatur di Profil.
+     *
+     * @return list<array{kunci: string, kode: ?string, nama: string, nama_dapodik: string, deskripsi: ?string, foto: ?string, rombel: int}>
+     */
+    public function programKeahlian(): array
+    {
+        $profil = $this->profilProgramKeahlian();
+
+        $jumlahRombel = $this->rombelKelasAktif()
+            ->whereNotNull('jurusan_id')
+            ->pluck('jurusan_id')
+            ->countBy();
+
+        return Jurusan::query()
+            ->whereIn('jurusan_id', $jumlahRombel->keys())
+            ->orderBy('nama')
+            ->get(['jurusan_id', 'nama', 'kelompok'])
+            ->groupBy(fn (Jurusan $jurusan): string => filled($jurusan->kelompok) ? $jurusan->kelompok : 'jurusan:'.$jurusan->jurusan_id)
+            ->map(function ($daftar, string $kunci) use ($jumlahRombel, $profil): array {
+                // Nama Dapodik: jurusan dengan rombel terbanyak di kelompok ini (biasanya nama kurikulum terbaru).
+                $utama = $daftar->sortByDesc(fn (Jurusan $jurusan): int => (int) $jumlahRombel[$jurusan->jurusan_id])->first();
+                $atur = $profil[$kunci] ?? [];
+
+                return [
+                    'kunci' => $kunci,
+                    'kode' => str_starts_with($kunci, 'jurusan:') ? null : $kunci,
+                    'nama' => filled($atur['nama'] ?? null) ? $atur['nama'] : $utama->nama,
+                    'nama_dapodik' => $utama->nama,
+                    'deskripsi' => filled($atur['deskripsi'] ?? null) ? $atur['deskripsi'] : null,
+                    'foto' => filled($atur['foto'] ?? null) ? asset('storage/'.$atur['foto']) : null,
+                    'rombel' => (int) $daftar->sum(fn (Jurusan $jurusan): int => (int) $jumlahRombel[$jurusan->jurusan_id]),
+                ];
+            })
+            ->sortBy('nama')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Isi Profil → Program Keahlian yang tersimpan.
+     *
+     * @return array<string, array{nama?: ?string, deskripsi?: ?string, foto?: ?string}>
+     */
+    public function profilProgramKeahlian(): array
+    {
+        $json = json_decode((string) Pengaturan::ambil(Pengaturan::PROGRAM_KEAHLIAN), true);
+
+        return is_array($json) ? $json : [];
+    }
+
+    /**
+     * Alamat untuk ditampilkan: alamat tampilan dari Profil, atau alamat Dapodik yang dirapikan.
+     */
+    public function alamat(): ?string
+    {
+        $alamat = Pengaturan::ambil(Pengaturan::ALAMAT_TAMPILAN);
+
+        return filled($alamat) ? $alamat : $this->alamatDapodik();
+    }
+
+    /**
+     * Alamat dari Dapodik, dirapikan (huruf kapital semua dijadikan Title Case, awalan "Prov." dibuang).
+     */
+    public function alamatDapodik(): ?string
+    {
+        $sekolah = $this->sekolah();
+
+        if (! $sekolah) {
+            return null;
+        }
+
+        $rapikan = fn (?string $teks): ?string => filled($teks) && $teks === Str::upper($teks) ? Str::title(Str::lower($teks)) : $teks;
+
+        $bagian = array_filter([
+            $rapikan($sekolah->alamat_jalan),
+            $sekolah->desa_kelurahan,
+            $sekolah->kecamatan,
+            $sekolah->kabupaten_kota,
+            trim(preg_replace('/^Prov\.\s*/i', '', (string) $sekolah->provinsi).' '.$sekolah->kode_pos),
+        ], 'filled');
+
+        return $bagian === [] ? null : implode(', ', $bagian);
+    }
+
+    /**
+     * Tautan Google Maps dari koordinat Dapodik.
+     */
+    public function tautanPeta(): ?string
+    {
+        $sekolah = $this->sekolah();
+
+        if (! $sekolah || blank($sekolah->lintang) || blank($sekolah->bujur) || ((float) $sekolah->lintang === 0.0 && (float) $sekolah->bujur === 0.0)) {
+            return null;
+        }
+
+        return 'https://www.google.com/maps?q='.((float) $sekolah->lintang).','.((float) $sekolah->bujur);
+    }
+
+    /**
+     * Teks bebas menjadi daftar paragraf/baris (baris kosong dibuang).
+     *
+     * @return list<string>
+     */
+    public function baris(?string $teks): array
+    {
+        return array_values(array_filter(
+            array_map('trim', preg_split('/\R/', (string) $teks) ?: []),
+            fn (string $baris): bool => $baris !== '',
+        ));
+    }
+
+    /**
+     * Tautan media sosial yang diisi.
+     *
+     * @return array<string, string> label => url
+     */
+    public function mediaSosial(): array
+    {
+        $hasil = [];
+
+        foreach (Pengaturan::MEDIA_SOSIAL as $kunci => $label) {
+            if (filled($url = Pengaturan::ambil($kunci))) {
+                $hasil[$label] = $url;
+            }
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Layanan digital: modul Saya dan modul lain (yang belum jadi ditandai segera).
+     *
+     * @return list<array{nama: string, deskripsi: string, url: string, segera: bool}>
+     */
+    public function layanan(): array
+    {
+        $layanan = [['nama' => 'Saya', 'deskripsi' => 'Akun dan profil pengguna.', 'url' => route('saya.profil'), 'segera' => false]];
+
+        foreach (config('sisfo.modul_segera', []) as $kode => $modul) {
+            $layanan[] = ['nama' => $modul['nama'], 'deskripsi' => $modul['deskripsi'], 'url' => route('segera.'.$kode), 'segera' => true];
+        }
+
+        return $layanan;
+    }
+
+    /**
+     * Rombel kelas semester aktif yang masih ada di Dapodik.
+     *
+     * @return Builder<Rombel>
+     */
+    private function rombelKelasAktif(): Builder
+    {
+        return Rombel::query()
+            ->where('semester_id', Semester::query()->where('aktif', true)->value('semester_id'))
+            ->where('jenis_rombel', Rombel::JENIS_KELAS)
+            ->where('aktif', true);
+    }
+}

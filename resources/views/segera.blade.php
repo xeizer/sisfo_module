@@ -1,7 +1,6 @@
-{{-- Halaman sementara untuk Home dan subdomain modul yang belum dibuat. --}}
+{{-- Halaman sementara untuk subdomain modul yang belum dibuat. --}}
 @php
-    $daftarModul = config('sisfo.modul_segera', []);
-    $modul = $subdomain !== null ? $daftarModul[$subdomain] : null;
+    $modul = config('sisfo.modul_segera', [])[$subdomain];
 
     $kataMutiara = collect([
         ['Roma tidak dibangun dalam sehari.', 'Peribahasa'],
@@ -13,7 +12,7 @@
         ['Orang boleh pandai setinggi langit, tapi selama ia tidak menulis, ia akan hilang di dalam masyarakat dan dari sejarah.', 'Pramoedya Ananta Toer'],
     ])->random();
 @endphp
-<x-sisfo.dokumen :title="$modul['nama'] ?? null" :livewire="false" class="flex flex-col">
+<x-sisfo.dokumen :title="$modul['nama']" :livewire="false" class="flex flex-col">
     <header class="border-b border-slate-200 bg-white">
         <div class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
             <a href="{{ route('home') }}" class="font-semibold text-slate-900">{{ \App\Models\Pengaturan::namaLengkap() }}</a>
@@ -27,11 +26,11 @@
             <span class="inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800">Sedang Dalam Pengembangan</span>
 
             <h1 class="mt-4 text-2xl font-semibold text-slate-900 sm:text-3xl">
-                {{ $modul['nama'] ?? 'Sistem Informasi '.(\App\Models\Pengaturan::ambil(\App\Models\Pengaturan::NAMA_SEKOLAH)) }}
+                {{ $modul['nama'] }}
             </h1>
 
             <p class="mx-auto mt-3 max-w-xl text-slate-600">
-                {{ $modul['deskripsi'] ?? 'Layanan digital sekolah sedang disiapkan. Modul akan dibuka bertahap.' }}
+                {{ $modul['deskripsi'] }}
             </p>
 
             <figure class="mx-auto mt-8 max-w-lg border-l-4 border-sky-300 pl-4 text-left">
@@ -40,22 +39,9 @@
             </figure>
         </div>
 
-        @if ($modul === null)
-            <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                @foreach ($daftarModul as $kode => $item)
-                    <li>
-                        <a href="{{ route('segera.'.$kode) }}" class="block h-full rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-sky-300">
-                            <span class="font-medium text-slate-900">{{ $item['nama'] }}</span>
-                            <span class="mt-1 block text-sm text-slate-500">{{ $item['deskripsi'] }}</span>
-                        </a>
-                    </li>
-                @endforeach
-            </ul>
-        @else
-            <p class="mt-8 text-center">
-                <a href="{{ route('home') }}" class="text-sm text-sky-700 hover:underline">&larr; Kembali ke beranda</a>
-            </p>
-        @endif
+        <p class="mt-8 text-center">
+            <a href="{{ route('home') }}" class="text-sm text-sky-700 hover:underline">&larr; Kembali ke beranda</a>
+        </p>
     </main>
 
     <footer class="py-6 text-center text-xs text-slate-500">{{ \App\Models\Pengaturan::ambil(\App\Models\Pengaturan::NAMA_SEKOLAH) }}</footer>

@@ -22,6 +22,35 @@ class Pengaturan extends Model
 
     public const string LOGO = 'logo';
 
+    /* Profil sekolah untuk halaman publik (modul Home), diisi di Admin → Profil Sekolah. */
+
+    public const string TAGLINE = 'profil.tagline';
+
+    public const string ALAMAT_TAMPILAN = 'profil.alamat_tampilan';
+
+    public const string FOTO_HERO = 'profil.foto_hero';
+
+    public const string SAMBUTAN = 'profil.sambutan';
+
+    public const string FOTO_KEPSEK = 'profil.foto_kepsek';
+
+    public const string VISI = 'profil.visi';
+
+    public const string MISI = 'profil.misi';
+
+    public const string TUJUAN = 'profil.tujuan';
+
+    /** JSON: kunci program keahlian => {nama, deskripsi, foto}. */
+    public const string PROGRAM_KEAHLIAN = 'profil.program_keahlian';
+
+    /** Tautan media sosial yang didukung: kunci pengaturan => label. */
+    public const array MEDIA_SOSIAL = [
+        'profil.instagram' => 'Instagram',
+        'profil.facebook' => 'Facebook',
+        'profil.youtube' => 'YouTube',
+        'profil.tiktok' => 'TikTok',
+    ];
+
     private const string KUNCI_CACHE = 'pengaturan';
 
     /** @var array<string, string> */
@@ -69,6 +98,16 @@ class Pengaturan extends Model
     public static function namaLengkap(): string
     {
         return static::ambil(self::NAMA_APLIKASI).' '.static::ambil(self::NAMA_SEKOLAH);
+    }
+
+    /**
+     * URL berkas unggahan (disk public) untuk kunci pengaturan, atau null bila belum diunggah.
+     */
+    public static function urlBerkas(string $kunci): ?string
+    {
+        $jalur = static::semua()[$kunci] ?? null;
+
+        return filled($jalur) ? asset('storage/'.$jalur) : null;
     }
 
     /**

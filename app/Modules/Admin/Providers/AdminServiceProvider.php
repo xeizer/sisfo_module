@@ -44,6 +44,7 @@ class AdminServiceProvider extends ServiceProvider
                 Route::livewire('/pengaturan', 'admin::pengaturan')->name('pengaturan');
                 Route::livewire('/sinkron', 'admin::sinkron')->name('sinkron');
                 Route::livewire('/hak-akses', 'admin::hak-akses')->name('hak-akses');
+                Route::livewire('/profil-sekolah', 'admin::profil-sekolah')->name('profil-sekolah');
 
                 Route::middleware('can:'.IzinAdmin::LihatMaster->value)
                     ->prefix('master')
