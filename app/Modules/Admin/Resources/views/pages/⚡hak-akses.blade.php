@@ -287,7 +287,8 @@ new #[Layout('admin::layouts.app')] #[Title('Hak Akses')] class extends Componen
             "{$kolom}.regex" => 'Nama role hanya boleh berisi huruf, angka, spasi, titik, tanda hubung, dan garis miring.',
         ], [$kolom => 'nama role'])->validate();
 
-        $bentrok = Peran::tryFrom(mb_strtolower($nama)) !== null
+        // Nama tidak boleh sama dengan kode maupun label role sistem (mis. "wali-kelas" atau "Wali Kelas").
+        $bentrok = Peran::cocokDengan($nama) !== null
             || Role::query()
                 ->where('guard_name', self::GUARD)
                 ->when($kecualiId, fn ($query) => $query->whereKeyNot($kecualiId))

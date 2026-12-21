@@ -44,18 +44,18 @@ class HakAksesTest extends TestCase
         $this->masukSebagaiSuperAdmin();
 
         $komponen = Livewire::test(self::KOMPONEN)
-            ->set('namaBaru', '  Wali   Kelas ')
+            ->set('namaBaru', '  Tim   Adiwiyata ')
             ->call('buatRole')
             ->assertHasNoErrors()
-            ->assertSee('Role Wali Kelas dibuat');
+            ->assertSee('Role Tim Adiwiyata dibuat');
 
-        $role = Role::findByName('Wali Kelas', 'web');
+        $role = Role::findByName('Tim Adiwiyata', 'web');
         $komponen->assertSet('dipilih', $role->id)
-            ->set('namaEdit', 'Wali Kelas Reguler')
+            ->set('namaEdit', 'Tim Adiwiyata Sekolah')
             ->call('gantiNama')
             ->assertHasNoErrors();
 
-        $this->assertSame('Wali Kelas Reguler', $role->refresh()->name);
+        $this->assertSame('Tim Adiwiyata Sekolah', $role->refresh()->name);
 
         $komponen->call('hapusRole')->assertSet('dipilih', null);
         $this->assertNull(Role::query()->find($role->id));
@@ -64,15 +64,41 @@ class HakAksesTest extends TestCase
     public function test_nama_role_divalidasi_dan_tidak_boleh_kembar(): void
     {
         $this->masukSebagaiSuperAdmin();
-        Role::findOrCreate('BK', 'web');
+        Role::findOrCreate('Operator Lab', 'web');
+        $jumlahAwal = Role::query()->count();
 
         Livewire::test(self::KOMPONEN)
-            ->set('namaBaru', 'bk')->call('buatRole')->assertHasErrors('namaBaru')
+            ->set('namaBaru', 'operator lab')->call('buatRole')->assertHasErrors('namaBaru')
             ->set('namaBaru', 'ADMIN')->call('buatRole')->assertHasErrors('namaBaru')
+            ->set('namaBaru', 'wali kelas')->call('buatRole')->assertHasErrors('namaBaru')
+            ->set('namaBaru', 'Waka-Humas')->call('buatRole')->assertHasErrors('namaBaru')
             ->set('namaBaru', '<b>Guru</b>')->call('buatRole')->assertHasErrors(['namaBaru' => 'regex'])
             ->set('namaBaru', 'G')->call('buatRole')->assertHasErrors(['namaBaru' => 'min']);
 
-        $this->assertSame(2, Role::query()->count());
+        $this->assertSame($jumlahAwal, Role::query()->count());
+    }
+
+    public function test_role_default_tersedia_tanpa_izin_dan_terlindungi(): void
+    {
+        $this->masukSebagaiSuperAdmin();
+
+        foreach (Peran::cases() as $peran) {
+            $role = Role::findByName($peran->value, 'web');
+
+            if ($peran !== Peran::Admin) {
+                $this->assertCount(0, $role->permissions, "Role {$peran->value} seharusnya belum punya izin.");
+            }
+        }
+
+        $guru = Role::findByName(Peran::Guru->value, 'web');
+        Livewire::test(self::KOMPONEN)
+            ->assertSee('Kepala Sekolah')->assertSee('Waka Humas')->assertSee('Guru BK')->assertSee('Tata Usaha')
+            ->call('buka', $guru->id)
+            ->assertDontSee('Hapus role')
+            ->call('hapusRole')
+            ->assertHasErrors('namaEdit');
+
+        $this->assertNotNull(Role::query()->find($guru->id));
     }
 
     public function test_role_sistem_tidak_bisa_diganti_nama_atau_dihapus(): void
