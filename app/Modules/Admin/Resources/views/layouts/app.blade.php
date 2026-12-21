@@ -8,7 +8,7 @@
             ['label' => 'Pengguna', 'ikon' => 'users', 'route' => 'admin.pengguna', 'izin' => 'viewAny', 'izinModel' => \App\Models\User::class],
             ['label' => 'Akun GTK', 'ikon' => 'user-plus', 'route' => 'admin.akun-gtk', 'izin' => 'create', 'izinModel' => \App\Models\User::class],
             ['label' => 'Akun Siswa', 'ikon' => 'academic-cap', 'route' => 'admin.akun-siswa', 'izin' => 'create', 'izinModel' => \App\Models\User::class],
-            ['label' => 'Hak Akses', 'ikon' => 'shield-check', 'segera' => true],
+            ['label' => 'Hak Akses', 'ikon' => 'shield-check', 'route' => 'admin.hak-akses', 'izin' => \App\Modules\Admin\Enums\IzinAdmin::KelolaHakAkses->value],
         ]],
         ['label' => 'Data', 'menu' => [
             ['label' => 'Sinkron Dapodik', 'ikon' => 'arrow-path', 'route' => 'admin.sinkron', 'izin' => \App\Modules\Admin\Enums\IzinAdmin::SinkronDapodik->value],

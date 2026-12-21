@@ -62,7 +62,7 @@ class AdminTest extends TestCase
             $respons->assertSee($menu);
         }
 
-        $respons->assertSee('Segera')
+        $respons
             ->assertSeeInOrder(['Utama', 'Beranda', 'Pengguna', 'Hak Akses', 'Data', 'Sinkron Dapodik', 'Sistem', 'Pengaturan']);
     }
 

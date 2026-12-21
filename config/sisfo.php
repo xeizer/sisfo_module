@@ -1,5 +1,7 @@
 <?php
 
+use App\Modules\Admin\Enums\IzinAdmin;
+
 return [
 
     /*
@@ -53,6 +55,21 @@ return [
     | Subdomain yang sama juga harus didaftarkan di aaPanel dan /etc/hosts.
     |
     */
+
+    /*
+    |--------------------------------------------------------------------------
+    | Daftar Izin per Modul
+    |--------------------------------------------------------------------------
+    |
+    | Nama modul => enum izin (backed enum string dengan method label(),
+    | keterangan(), dan sensitif()). Dipakai halaman Hak Akses untuk memberi
+    | label. Modul baru cukup menambahkan enum izinnya di sini.
+    |
+    */
+
+    'izin' => [
+        'Admin' => IzinAdmin::class,
+    ],
 
     'modul_segera' => [
         'administrasi' => ['nama' => 'Administrasi', 'deskripsi' => 'Persuratan dan dokumen administrasi sekolah.'],
