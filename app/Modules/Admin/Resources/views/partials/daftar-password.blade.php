@@ -1,6 +1,6 @@
 {{--
     Hasil pembuatan akun: password ditampilkan sekali, bisa dicetak sebagai kartu.
-    $hasil: list<array{nama, username, password, peringatan}>
+    $hasil: list<array{nama, username, password, peringatan, peran}>
     Komponen pemakai wajib punya aksi tutupHasil().
 --}}
 <div class="rounded-2xl bg-amber-50 p-5 ring-1 ring-amber-200 print:hidden" role="alert">
@@ -23,6 +23,7 @@
                     <th scope="col" class="px-4 py-2">Nama</th>
                     <th scope="col" class="px-4 py-2">Username</th>
                     <th scope="col" class="px-4 py-2">Password</th>
+                    <th scope="col" class="px-4 py-2">Role</th>
                     <th scope="col" class="px-4 py-2">Catatan</th>
                 </tr>
             </thead>
@@ -32,6 +33,7 @@
                         <td class="px-4 py-2 text-slate-900">{{ $akun['nama'] }}</td>
                         <td class="px-4 py-2 font-mono text-slate-700">{{ $akun['username'] }}</td>
                         <td class="select-all px-4 py-2 font-mono font-bold tracking-wider text-slate-900">{{ $akun['password'] }}</td>
+                        <td class="px-4 py-2 text-xs text-slate-600">{{ implode(', ', $akun['peran'] ?? []) ?: '—' }}</td>
                         <td class="px-4 py-2 text-xs text-amber-800">{{ $akun['peringatan'] ?? '' }}</td>
                     </tr>
                 @endforeach

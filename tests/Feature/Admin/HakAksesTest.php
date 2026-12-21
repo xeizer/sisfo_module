@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Models\User;
 use App\Modules\Admin\Enums\IzinAdmin;
 use App\Modules\Admin\Enums\Peran;
+use App\Modules\Master\Models\Siswa;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
@@ -219,5 +220,18 @@ class HakAksesTest extends TestCase
 
         $this->assertFalse($admin->fresh()->can(IzinAdmin::KelolaHakAkses->value));
         $this->assertCount(0, $role->refresh()->permissions);
+    }
+
+    public function test_tombol_terapkan_role_otomatis_ke_akun_lama(): void
+    {
+        $this->masukSebagaiSuperAdmin();
+        $akunSiswa = User::factory()->siswa(Siswa::factory()->create())->create();
+
+        Livewire::test(self::KOMPONEN)
+            ->assertSee('Terapkan ke 1 akun lama')
+            ->call('terapkanPeranOtomatis')
+            ->assertSee('1 akun diperiksa, 1 akun mendapat role baru');
+
+        $this->assertTrue($akunSiswa->fresh()->hasRole(Peran::Siswa->value));
     }
 }

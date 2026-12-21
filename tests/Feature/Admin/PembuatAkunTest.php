@@ -3,12 +3,16 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\User;
+use App\Modules\Admin\Enums\Peran;
 use App\Modules\Admin\Exceptions\AkunTidakBisaDibuat;
 use App\Modules\Admin\Services\PembuatAkun;
+use App\Modules\Master\Models\AnggotaRombel;
 use App\Modules\Master\Models\Gtk;
+use App\Modules\Master\Models\Rombel;
 use App\Modules\Master\Models\Siswa;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -143,5 +147,77 @@ class PembuatAkunTest extends TestCase
             $this->assertAuthenticated();
             auth()->logout();
         }
+    }
+
+    /**
+     * @return array<string, array{array<string, string>, list<Peran>}>
+     */
+    public static function contohPeranGtk(): array
+    {
+        return [
+            'guru mapel' => [['jenis_ptk' => 'Guru', 'jabatan_ptk' => 'Guru Matematika'], [Peran::Guru]],
+            'guru BK' => [['jenis_ptk' => 'Guru', 'jabatan_ptk' => 'Guru Bimbingan Konseling'], [Peran::Guru, Peran::Bk]],
+            'kepala sekolah' => [['jenis_ptk' => 'Kepala Sekolah', 'jabatan_ptk' => 'Kepala Sekolah'], [Peran::KepalaSekolah, Peran::Guru]],
+            'tenaga kependidikan' => [['jenis_ptk' => 'Tenaga Kependidikan', 'jabatan_ptk' => 'Tenaga Administrasi Sekolah'], [Peran::TataUsaha]],
+            'jenis tidak dikenal' => [['jenis_ptk' => 'Laboran', 'jabatan_ptk' => 'Laboran'], []],
+        ];
+    }
+
+    /**
+     * @param  array<string, string>  $atribut
+     * @param  list<Peran>  $harapan
+     */
+    #[DataProvider('contohPeranGtk')]
+    public function test_akun_gtk_mendapat_role_otomatis_sesuai_jenis_dan_jabatan(array $atribut, array $harapan): void
+    {
+        $gtk = Gtk::factory()->create($atribut);
+
+        $hasil = $this->pembuat()->buatUntukGtk($gtk);
+
+        $user = User::query()->where('ptk_id', $gtk->ptk_id)->firstOrFail();
+        $this->assertEqualsCanonicalizing(
+            array_map(fn (Peran $peran): string => $peran->value, $harapan),
+            $user->getRoleNames()->all(),
+        );
+        $this->assertEqualsCanonicalizing(array_map(fn (Peran $peran): string => $peran->label(), $harapan), $hasil['peran']);
+    }
+
+    public function test_akun_siswa_dan_pembuatan_massal_mendapat_role_otomatis(): void
+    {
+        $guru = Gtk::factory()->count(2)->create(['jenis_ptk' => 'Guru', 'jabatan_ptk' => 'Guru TIK']);
+        $rombel = Rombel::factory()->create();
+        Siswa::factory()->count(2)->create()->each(fn (Siswa $siswa) => AnggotaRombel::create([
+            'anggota_rombel_id' => (string) Str::uuid(),
+            'rombongan_belajar_id' => $rombel->rombongan_belajar_id,
+            'peserta_didik_id' => $siswa->peserta_didik_id,
+        ]));
+
+        $this->pembuat()->buatUntukSemuaGtk();
+        $hasilSiswa = $this->pembuat()->buatUntukRombel($rombel);
+
+        $this->assertSame(2, User::query()->whereIn('ptk_id', $guru->pluck('ptk_id'))->role(Peran::Guru->value)->count());
+        $this->assertSame(2, User::query()->role(Peran::Siswa->value)->count());
+        $this->assertSame(['Siswa'], $hasilSiswa[0]['peran']);
+    }
+
+    public function test_terapkan_role_otomatis_ke_akun_lama_hanya_menambah_dan_aman_diulang(): void
+    {
+        $guruBk = Gtk::factory()->create(['jenis_ptk' => 'Guru', 'jabatan_ptk' => 'Guru Bimbingan Konseling']);
+        $siswa = Siswa::factory()->create();
+        $alumni = Siswa::factory()->create(['aktif' => false]);
+
+        $akunGuru = User::factory()->gtk($guruBk)->create()->assignRole(Peran::WakaKesiswaan->value);
+        $akunSiswa = User::factory()->siswa($siswa)->create();
+        $akunAlumni = User::factory()->siswa($alumni)->create();
+        User::factory()->create();
+
+        $hasil = $this->pembuat()->terapkanPeranOtomatis();
+
+        $this->assertSame(['diperiksa' => 3, 'ditambah' => 2, 'dilewati' => 1], $hasil);
+        $this->assertEqualsCanonicalizing(['guru', 'bk', 'waka-kesiswaan'], $akunGuru->fresh()->getRoleNames()->all());
+        $this->assertSame(['siswa'], $akunSiswa->fresh()->getRoleNames()->all());
+        $this->assertSame([], $akunAlumni->fresh()->getRoleNames()->all());
+
+        $this->assertSame(['diperiksa' => 3, 'ditambah' => 0, 'dilewati' => 1], $this->pembuat()->terapkanPeranOtomatis());
     }
 }

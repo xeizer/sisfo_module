@@ -3,6 +3,7 @@
 namespace App\Modules\Admin\Services;
 
 use App\Models\User;
+use App\Modules\Admin\Enums\Peran;
 use App\Modules\Admin\Exceptions\AkunTidakBisaDibuat;
 use App\Modules\Master\Models\Gtk;
 use App\Modules\Master\Models\Rombel;
@@ -13,6 +14,7 @@ use Illuminate\Support\Str;
 /**
  * Membuat akun login dari data Master (GTK dan siswa) beserta password acak.
  * Password hanya dikembalikan ke pemanggil untuk ditampilkan sekali, tidak pernah dicatat.
+ * Role otomatis dari data Dapodik dipasang saat akun dibuat (hanya menambah, tidak pernah mencabut).
  */
 class PembuatAkun
 {
@@ -70,7 +72,7 @@ class PembuatAkun
     }
 
     /**
-     * @return array{nama: string, username: string, password: string, peringatan: ?string}
+     * @return array{nama: string, username: string, password: string, peringatan: ?string, peran: list<string>}
      *
      * @throws AkunTidakBisaDibuat
      */
@@ -94,11 +96,12 @@ class PembuatAkun
         return $this->simpan(
             ['name' => $gtk->nama_lengkap, 'username' => $this->usernameUntukGtk($gtk), 'ptk_id' => $gtk->ptk_id],
             $email,
+            $this->peranUntukGtk($gtk),
         );
     }
 
     /**
-     * @return array{nama: string, username: string, password: string, peringatan: ?string}
+     * @return array{nama: string, username: string, password: string, peringatan: ?string, peran: list<string>}
      *
      * @throws AkunTidakBisaDibuat
      */
@@ -125,13 +128,14 @@ class PembuatAkun
         return $this->simpan(
             ['name' => $siswa->nama, 'username' => $nisn, 'peserta_didik_id' => $siswa->peserta_didik_id],
             filled($email) ? $email : $siswa->email,
+            $this->peranUntukSiswa(),
         );
     }
 
     /**
      * Buat akun untuk semua GTK aktif yang belum punya akun, dalam satu transaksi.
      *
-     * @return list<array{nama: string, username: string, password: string, peringatan: ?string}>
+     * @return list<array{nama: string, username: string, password: string, peringatan: ?string, peran: list<string>}>
      */
     public function buatUntukSemuaGtk(): array
     {
@@ -147,7 +151,7 @@ class PembuatAkun
     /**
      * Buat akun untuk semua siswa aktif di satu rombel yang belum punya akun, dalam satu transaksi.
      *
-     * @return list<array{nama: string, username: string, password: string, peringatan: ?string}>
+     * @return list<array{nama: string, username: string, password: string, peringatan: ?string, peran: list<string>}>
      */
     public function buatUntukRombel(Rombel $rombel): array
     {
@@ -161,10 +165,92 @@ class PembuatAkun
     }
 
     /**
-     * @param  array{name: string, username: string, ptk_id?: string, peserta_didik_id?: string}  $data
-     * @return array{nama: string, username: string, password: string, peringatan: ?string}
+     * Role otomatis untuk GTK berdasarkan jenis dan jabatan PTK di Dapodik.
+     * Waka, kaprog, piket, operator, wali kelas, dan pembina ekskul diberikan manual.
+     *
+     * @return list<Peran>
      */
-    private function simpan(array $data, ?string $email): array
+    public function peranUntukGtk(Gtk $gtk): array
+    {
+        $jenis = Str::lower(trim((string) $gtk->jenis_ptk));
+        $jabatan = Str::lower((string) $gtk->jabatan_ptk);
+
+        $peran = match ($jenis) {
+            'guru' => [Peran::Guru],
+            'kepala sekolah' => [Peran::KepalaSekolah, Peran::Guru],
+            'tenaga kependidikan' => [Peran::TataUsaha],
+            default => [],
+        };
+
+        if ($jenis === 'guru' && str_contains($jabatan, 'bimbingan konseling')) {
+            $peran[] = Peran::Bk;
+        }
+
+        return $peran;
+    }
+
+    /**
+     * @return list<Peran>
+     */
+    public function peranUntukSiswa(): array
+    {
+        return [Peran::Siswa];
+    }
+
+    /**
+     * Pasang role otomatis ke akun yang sudah ada (dibuat sebelum aturan role otomatis).
+     * Hanya menambah role yang belum dimiliki; akun yang data Master-nya nonaktif dilewati.
+     * Aman dijalankan berkali-kali.
+     *
+     * @return array{diperiksa: int, ditambah: int, dilewati: int}
+     */
+    public function terapkanPeranOtomatis(): array
+    {
+        $hasil = ['diperiksa' => 0, 'ditambah' => 0, 'dilewati' => 0];
+
+        User::query()
+            ->tanpaSuperAdmin()
+            ->where(fn ($query) => $query->whereNotNull('ptk_id')->orWhereNotNull('peserta_didik_id'))
+            ->with(['roles', 'gtk', 'siswa'])
+            ->chunkById(200, function ($daftar) use (&$hasil): void {
+                DB::transaction(function () use ($daftar, &$hasil): void {
+                    foreach ($daftar as $user) {
+                        $hasil['diperiksa']++;
+
+                        $peran = match (true) {
+                            $user->ptk_id !== null && $user->gtk?->aktif => $this->peranUntukGtk($user->gtk),
+                            $user->peserta_didik_id !== null && $user->siswa?->aktif => $this->peranUntukSiswa(),
+                            default => null,
+                        };
+
+                        if ($peran === null) {
+                            $hasil['dilewati']++;
+
+                            continue;
+                        }
+
+                        $kurang = array_values(array_diff(
+                            array_map(fn (Peran $item): string => $item->value, $peran),
+                            $user->roles->pluck('name')->all(),
+                        ));
+
+                        if ($kurang !== []) {
+                            $user->assignRole($kurang);
+                            $hasil['ditambah']++;
+                        }
+                    }
+                });
+            });
+
+        return $hasil;
+    }
+
+    /**
+     * @param  array{name: string, username: string, ptk_id?: string, peserta_didik_id?: string}  $data
+     * @param  list<Peran>  $peran
+     * @return array{nama: string, username: string, password: string, peringatan: ?string, peran: list<string>}
+     */
+    private function simpan(array $data, ?string $email, array $peran): array
     {
         $email = filled($email) ? Str::lower(trim($email)) : null;
         $peringatan = null;
@@ -176,14 +262,26 @@ class PembuatAkun
 
         $password = $this->buatPassword();
 
-        User::create([
-            ...$data,
-            'email' => $email,
-            'password' => $password,
-            'wajib_ganti_password' => true,
-            'aktif' => true,
-        ]);
+        DB::transaction(function () use ($data, $email, $password, $peran): void {
+            $user = User::create([
+                ...$data,
+                'email' => $email,
+                'password' => $password,
+                'wajib_ganti_password' => true,
+                'aktif' => true,
+            ]);
 
-        return ['nama' => $data['name'], 'username' => $data['username'], 'password' => $password, 'peringatan' => $peringatan];
+            if ($peran !== []) {
+                $user->assignRole(array_map(fn (Peran $item): string => $item->value, $peran));
+            }
+        });
+
+        return [
+            'nama' => $data['name'],
+            'username' => $data['username'],
+            'password' => $password,
+            'peringatan' => $peringatan,
+            'peran' => array_map(fn (Peran $item): string => $item->label(), $peran),
+        ];
     }
 }

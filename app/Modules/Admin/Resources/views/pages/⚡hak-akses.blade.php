@@ -3,6 +3,7 @@
 use App\Models\User;
 use App\Modules\Admin\Enums\IzinAdmin;
 use App\Modules\Admin\Enums\Peran;
+use App\Modules\Admin\Services\PembuatAkun;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
@@ -146,6 +147,29 @@ new #[Layout('admin::layouts.app')] #[Title('Hak Akses')] class extends Componen
     protected function roleSistem(Role $role): bool
     {
         return Peran::tryFrom($role->name) !== null;
+    }
+
+    /**
+     * Jumlah akun GTK/siswa yang akan diperiksa oleh "terapkan role otomatis".
+     */
+    #[Computed]
+    public function jumlahAkunMaster(): int
+    {
+        return User::query()
+            ->tanpaSuperAdmin()
+            ->where(fn ($query) => $query->whereNotNull('ptk_id')->orWhereNotNull('peserta_didik_id'))
+            ->count();
+    }
+
+    public function terapkanPeranOtomatis(PembuatAkun $pembuatAkun): void
+    {
+        $this->authorize(IzinAdmin::KelolaHakAkses->value);
+
+        $hasil = $pembuatAkun->terapkanPeranOtomatis();
+
+        unset($this->daftarRole);
+        $this->pesan = "Role otomatis diterapkan: {$hasil['diperiksa']} akun diperiksa, {$hasil['ditambah']} akun mendapat role baru"
+            .($hasil['dilewati'] > 0 ? ", {$hasil['dilewati']} dilewati karena data Master-nya nonaktif atau tidak ada" : '').'.';
     }
 
     public function buatRole(): void
@@ -318,6 +342,20 @@ new #[Layout('admin::layouts.app')] #[Title('Hak Akses')] class extends Componen
             </button>
         </div>
     @endif
+
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-utama-50/60 p-4 ring-1 ring-utama-100">
+        <div class="max-w-2xl text-sm">
+            <p class="font-semibold text-slate-900">Role otomatis dari Dapodik</p>
+            <p class="mt-0.5 text-slate-600">Akun baru otomatis mendapat role: siswa → Siswa; guru → Guru (+ Guru BK untuk jabatan Bimbingan Konseling); kepala sekolah → Kepala Sekolah + Guru; tenaga kependidikan → Tata Usaha. Role lain diberikan manual. Untuk akun yang dibuat sebelum aturan ini, jalankan tombol di samping (hanya menambah role, tidak mencabut).</p>
+        </div>
+        <button type="button" wire:click="terapkanPeranOtomatis" @disabled($this->jumlahAkunMaster === 0)
+            wire:confirm="Terapkan role otomatis ke {{ $this->jumlahAkunMaster }} akun GTK dan siswa? Role yang sudah ada tidak dicabut."
+            wire:loading.attr="disabled" wire:target="terapkanPeranOtomatis"
+            class="shrink-0 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-utama-700 ring-1 ring-utama-200 hover:bg-utama-50 disabled:opacity-50">
+            <span wire:loading.remove wire:target="terapkanPeranOtomatis">Terapkan ke {{ number_format($this->jumlahAkunMaster, 0, ',', '.') }} akun lama</span>
+            <span wire:loading wire:target="terapkanPeranOtomatis">Menerapkan...</span>
+        </button>
+    </div>
 
     <form wire:submit="buatRole" class="flex flex-wrap items-start gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200/70">
         <div class="min-w-60 flex-1">
