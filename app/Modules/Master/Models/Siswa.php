@@ -4,6 +4,7 @@ namespace App\Modules\Master\Models;
 
 use Database\Factories\Master\SiswaFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -25,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'anak_keberapa', 'tinggi_badan', 'berat_badan', 'kebutuhan_khusus', 'aktif',
     'terakhir_sync_at',
 ])]
+#[Hidden(['nik'])]
 #[UseFactory(SiswaFactory::class)]
 class Siswa extends Model
 {

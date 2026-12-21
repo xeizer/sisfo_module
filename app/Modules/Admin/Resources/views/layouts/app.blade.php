@@ -12,10 +12,11 @@
         ]],
         ['label' => 'Data', 'menu' => [
             ['label' => 'Sinkron Dapodik', 'ikon' => 'arrow-path', 'route' => 'admin.sinkron', 'izin' => \App\Modules\Admin\Enums\IzinAdmin::SinkronDapodik->value],
-            ['label' => 'Data Master', 'ikon' => 'folder', 'anak' => [
-                ['label' => 'Siswa', 'segera' => true],
-                ['label' => 'GTK', 'segera' => true],
-                ['label' => 'Rombel', 'segera' => true],
+            ['label' => 'Data Master', 'ikon' => 'folder', 'izin' => \App\Modules\Admin\Enums\IzinAdmin::LihatMaster->value, 'anak' => [
+                ['label' => 'Siswa', 'route' => 'admin.master.siswa'],
+                ['label' => 'GTK', 'route' => 'admin.master.gtk'],
+                ['label' => 'Rombel', 'route' => 'admin.master.rombel'],
+                ['label' => 'Jurusan', 'route' => 'admin.master.jurusan'],
             ]],
         ]],
         ['label' => 'Sistem', 'menu' => [

@@ -14,4 +14,6 @@ enum IzinAdmin: string
     case BuatAkun = 'admin.akun.buat';
     case KelolaPengaturan = 'admin.pengaturan.kelola';
     case SinkronDapodik = 'admin.sinkron';
+    case LihatMaster = 'admin.master.lihat';
+    case KelolaMaster = 'admin.master.kelola';
 }

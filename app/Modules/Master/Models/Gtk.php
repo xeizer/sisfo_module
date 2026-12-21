@@ -4,6 +4,7 @@ namespace App\Modules\Master\Models;
 
 use Database\Factories\Master\GtkFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -25,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'bidang_studi_terakhir', 'ptk_induk', 'tanggal_surat_tugas', 'email', 'email_alternatif',
     'no_hp', 'aktif', 'terakhir_sync_at',
 ])]
+#[Hidden(['nik'])]
 #[UseFactory(GtkFactory::class)]
 class Gtk extends Model
 {
