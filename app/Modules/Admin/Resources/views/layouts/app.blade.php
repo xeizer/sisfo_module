@@ -245,8 +245,6 @@
             </header>
 
             <main class="flex-1 px-4 pb-6 lg:px-0 print:p-0">
-                <x-sisfo.notifikasi />
-
                 {{ $slot }}
             </main>
         </div>

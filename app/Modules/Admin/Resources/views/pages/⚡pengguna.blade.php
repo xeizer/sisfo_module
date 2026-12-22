@@ -37,7 +37,6 @@ new #[Layout('admin::layouts.app')] #[Title('Pengguna')] class extends Component
 
     public ?string $passwordUntuk = null;
 
-    public ?string $pesan = null;
 
     public function mount(): void
     {
@@ -86,9 +85,9 @@ new #[Layout('admin::layouts.app')] #[Title('Pengguna')] class extends Component
 
         $target->update(['aktif' => ! $target->aktif]);
 
-        $this->pesan = $target->aktif
+        $this->dispatch('toast', pesan: $target->aktif
             ? "Akun {$target->name} diaktifkan."
-            : "Akun {$target->name} dinonaktifkan dan tidak bisa login.";
+            : "Akun {$target->name} dinonaktifkan dan tidak bisa login.");
     }
 
     public function resetPassword(int $userId, PembuatAkun $pembuatAkun): void
@@ -102,7 +101,6 @@ new #[Layout('admin::layouts.app')] #[Title('Pengguna')] class extends Component
 
         $this->passwordBaru = $password;
         $this->passwordUntuk = $target->name;
-        $this->pesan = null;
     }
 
     public function aturAdmin(int $userId): void
@@ -112,10 +110,10 @@ new #[Layout('admin::layouts.app')] #[Title('Pengguna')] class extends Component
 
         if ($target->hasRole(Peran::Admin->value)) {
             $target->removeRole(Peran::Admin->value);
-            $this->pesan = "{$target->name} tidak lagi menjadi admin.";
+            $this->dispatch('toast', pesan: "{$target->name} tidak lagi menjadi admin.");
         } else {
             $target->assignRole(Peran::Admin->value);
-            $this->pesan = "{$target->name} sekarang menjadi admin.";
+            $this->dispatch('toast', pesan: "{$target->name} sekarang menjadi admin.");
         }
     }
 
@@ -160,14 +158,6 @@ new #[Layout('admin::layouts.app')] #[Title('Pengguna')] class extends Component
         </div>
     @endif
 
-    @if ($pesan)
-        <div class="flex items-start justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800 ring-1 ring-emerald-200" role="status" wire:key="pesan-{{ md5($pesan) }}">
-            <span>{{ $pesan }}</span>
-            <button type="button" wire:click="$set('pesan', null)" class="text-emerald-700 hover:text-emerald-900" aria-label="Tutup pesan">
-                <x-sisfo.ikon nama="x-mark" class="size-4" />
-            </button>
-        </div>
-    @endif
 
     <div class="grid gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200/70 md:grid-cols-[1fr_auto_auto_auto]">
         <label class="sr-only" for="cari">Cari pengguna</label>

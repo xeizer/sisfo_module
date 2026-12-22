@@ -29,8 +29,6 @@ new #[Layout('admin::layouts.app')] #[Title('Sinkron Dapodik')] class extends Co
     /** @var array<string, array<string, int>>|null */
     public ?array $ringkasan = null;
 
-    public ?string $pesanGagal = null;
-
     public ?string $pesanBatal = null;
 
     public function mount(): void
@@ -98,7 +96,7 @@ new #[Layout('admin::layouts.app')] #[Title('Sinkron Dapodik')] class extends Co
     private function jalankan(SinkronDapodik $sinkron, bool $paksa): void
     {
         $this->authorize(IzinAdmin::SinkronDapodik->value);
-        $this->reset('ringkasan', 'pesanGagal', 'pesanBatal');
+        $this->reset('ringkasan', 'pesanBatal');
 
         $this->validate(
             ['semester' => ['required', 'regex:/^\d{4}[12]$/']],
@@ -111,7 +109,12 @@ new #[Layout('admin::layouts.app')] #[Title('Sinkron Dapodik')] class extends Co
         try {
             $this->ringkasan = $sinkron->jalankan($this->semester, auth()->id(), $paksa);
         } catch (DapodikException $e) {
-            $e->dibatalkan ? $this->pesanBatal = $e->getMessage() : $this->pesanGagal = $e->getMessage();
+            // Pembatalan oleh rem pengaman tetap panel di halaman karena memuat tombol "Tetap jalankan".
+            if ($e->dibatalkan) {
+                $this->pesanBatal = $e->getMessage();
+            } else {
+                $this->dispatch('toast', pesan: 'Sinkron gagal: '.$e->getMessage(), jenis: 'gagal');
+            }
         }
 
         $this->resetPage();
@@ -169,12 +172,6 @@ new #[Layout('admin::layouts.app')] #[Title('Sinkron Dapodik')] class extends Co
                 </div>
             @endif
 
-            @if ($pesanGagal)
-                <div class="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800 ring-1 ring-rose-200" role="alert">
-                    <p class="font-semibold">Sinkron gagal</p>
-                    <p class="mt-1">{{ $pesanGagal }}</p>
-                </div>
-            @endif
 
             @if ($pesanBatal)
                 <div class="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200" role="alert">

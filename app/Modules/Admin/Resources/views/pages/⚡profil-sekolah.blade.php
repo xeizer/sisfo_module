@@ -76,7 +76,6 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
     /** @var array<int, TemporaryUploadedFile> foto galeri yang akan ditambahkan */
     public array $fotoGaleri = [];
 
-    public ?string $pesan = null;
 
     public function mount(DataBeranda $data): void
     {
@@ -110,7 +109,6 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
     {
         if (in_array($tab, self::DAFTAR_TAB, true)) {
             $this->tab = $tab;
-            $this->pesan = null;
             $this->resetValidation();
         }
     }
@@ -205,7 +203,7 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
 
         $this->reset('fotoHero');
         unset($this->tautanPeta);
-        $this->pesan = 'Bagian umum disimpan.';
+        $this->dispatch('toast', pesan: 'Bagian umum disimpan.');
     }
 
     public function simpanSambutan(): void
@@ -226,7 +224,7 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
         Pengaturan::simpan($nilai);
 
         $this->reset('fotoKepsek');
-        $this->pesan = 'Sambutan disimpan.';
+        $this->dispatch('toast', pesan: 'Sambutan disimpan.');
     }
 
     public function simpanArah(): void
@@ -245,7 +243,7 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
             Pengaturan::TUJUAN => $this->rapikan($this->tujuan),
         ]);
 
-        $this->pesan = 'Visi, misi, dan tujuan disimpan.';
+        $this->dispatch('toast', pesan: 'Visi, misi, dan tujuan disimpan.');
     }
 
     public function simpanProgram(DataBeranda $data): void
@@ -298,7 +296,7 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
         $this->fotoProgram = [];
         $this->logoProgram = [];
         $this->muatProgram($data);
-        $this->pesan = 'Program keahlian disimpan.';
+        $this->dispatch('toast', pesan: 'Program keahlian disimpan.');
     }
 
     public function hapusFoto(string $jenis): void
@@ -317,7 +315,7 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
 
         $this->hapusBerkas(Pengaturan::semua()[$kunci] ?? null);
         Pengaturan::simpan([$kunci => null]);
-        $this->pesan = 'Foto dihapus.';
+        $this->dispatch('toast', pesan: 'Foto dihapus.');
     }
 
     public function hapusFotoProgram(int $indeks, DataBeranda $data): void
@@ -325,7 +323,7 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
         $this->authorize(IzinAdmin::KelolaProfil->value);
 
         if ($this->hapusBerkasProgram($indeks, 'foto', $data)) {
-            $this->pesan = 'Foto program keahlian dihapus.';
+            $this->dispatch('toast', pesan: 'Foto program keahlian dihapus.');
         }
     }
 
@@ -334,7 +332,7 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
         $this->authorize(IzinAdmin::KelolaProfil->value);
 
         if ($this->hapusBerkasProgram($indeks, 'logo', $data)) {
-            $this->pesan = 'Logo program keahlian dihapus.';
+            $this->dispatch('toast', pesan: 'Logo program keahlian dihapus.');
         }
     }
 
@@ -366,7 +364,7 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
         $this->simpanDaftarGaleri($galeri);
 
         $this->fotoGaleri = [];
-        $this->pesan = 'Foto galeri ditambahkan.';
+        $this->dispatch('toast', pesan: 'Foto galeri ditambahkan.');
     }
 
     public function simpanKeteranganGaleri(DataBeranda $data): void
@@ -386,7 +384,7 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
 
         $this->simpanDaftarGaleri($galeri);
         $this->muatGaleri($data);
-        $this->pesan = 'Keterangan galeri disimpan.';
+        $this->dispatch('toast', pesan: 'Keterangan galeri disimpan.');
     }
 
     /**
@@ -409,7 +407,6 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
         $keterangan = array_pad($this->keteranganGaleri, count($galeri), '');
         [$keterangan[$indeks], $keterangan[$tujuan]] = [$keterangan[$tujuan], $keterangan[$indeks]];
         $this->keteranganGaleri = $keterangan;
-        $this->pesan = null;
         $this->dispatch('toast', pesan: 'Urutan galeri diubah.');
     }
 
@@ -430,7 +427,7 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
         $keterangan = $this->keteranganGaleri;
         array_splice($keterangan, $indeks, 1);
         $this->keteranganGaleri = $keterangan;
-        $this->pesan = 'Foto galeri dihapus.';
+        $this->dispatch('toast', pesan: 'Foto galeri dihapus.');
     }
 
     /**
@@ -589,12 +586,6 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
         @endforeach
     </div>
 
-    @if ($pesan)
-        <div class="flex items-start justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800 ring-1 ring-emerald-200" role="status" wire:key="pesan-{{ md5($pesan) }}">
-            <span>{{ $pesan }}</span>
-            <button type="button" wire:click="$set('pesan', null)" class="text-emerald-700 hover:text-emerald-900" aria-label="Tutup pesan"><x-sisfo.ikon nama="x-mark" class="size-4" /></button>
-        </div>
-    @endif
 
     <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200/70">
         @if ($tab === 'umum')

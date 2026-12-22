@@ -38,7 +38,6 @@ new #[Layout('admin::layouts.app')] #[Title('Hak Akses')] class extends Componen
 
     public string $cariAnggota = '';
 
-    public ?string $pesan = null;
 
     public function mount(): void
     {
@@ -168,8 +167,8 @@ new #[Layout('admin::layouts.app')] #[Title('Hak Akses')] class extends Componen
         $hasil = $pembuatAkun->terapkanPeranOtomatis();
 
         unset($this->daftarRole);
-        $this->pesan = "Role otomatis diterapkan: {$hasil['diperiksa']} akun diperiksa, {$hasil['ditambah']} akun mendapat role baru"
-            .($hasil['dilewati'] > 0 ? ", {$hasil['dilewati']} dilewati karena data Master-nya nonaktif atau tidak ada" : '').'.';
+        $this->dispatch('toast', pesan: "Role otomatis diterapkan: {$hasil['diperiksa']} akun diperiksa, {$hasil['ditambah']} akun mendapat role baru"
+            .($hasil['dilewati'] > 0 ? ", {$hasil['dilewati']} dilewati karena data Master-nya nonaktif atau tidak ada" : '').'.');
     }
 
     public function buatRole(): void
@@ -182,7 +181,7 @@ new #[Layout('admin::layouts.app')] #[Title('Hak Akses')] class extends Componen
         $this->namaBaru = '';
         unset($this->daftarRole);
         $this->buka($role->id);
-        $this->pesan = "Role {$nama} dibuat. Pilih izinnya di panel kanan.";
+        $this->dispatch('toast', pesan: "Role {$nama} dibuat. Pilih izinnya di panel kanan.");
     }
 
     public function buka(int $roleId): void
@@ -195,7 +194,6 @@ new #[Layout('admin::layouts.app')] #[Title('Hak Akses')] class extends Componen
         $this->namaEdit = $this->labelRole($role);
         $this->izinDipilih = $role->permissions()->pluck('name')->all();
         $this->cariAnggota = '';
-        $this->pesan = null;
         $this->resetValidation();
         $this->resetPage('anggota');
         unset($this->role, $this->anggota, $this->calonAnggota);
@@ -217,7 +215,7 @@ new #[Layout('admin::layouts.app')] #[Title('Hak Akses')] class extends Componen
         $role->update(['name' => $nama]);
 
         unset($this->daftarRole, $this->role);
-        $this->pesan = "Nama role diganti menjadi {$nama}.";
+        $this->dispatch('toast', pesan: "Nama role diganti menjadi {$nama}.");
     }
 
     public function simpanIzin(): void
@@ -241,7 +239,7 @@ new #[Layout('admin::layouts.app')] #[Title('Hak Akses')] class extends Componen
         $role->syncPermissions($ada->all());
 
         unset($this->daftarRole);
-        $this->pesan = 'Izin role '.$this->labelRole($role).' disimpan ('.$ada->count().' izin). Berlaku pada halaman berikutnya yang dibuka anggotanya.';
+        $this->dispatch('toast', pesan: 'Izin role '.$this->labelRole($role).' disimpan ('.$ada->count().' izin). Berlaku pada halaman berikutnya yang dibuka anggotanya.');
     }
 
     public function tambahAnggota(int $userId): void
@@ -255,7 +253,7 @@ new #[Layout('admin::layouts.app')] #[Title('Hak Akses')] class extends Componen
 
         $this->cariAnggota = '';
         unset($this->daftarRole, $this->anggota, $this->calonAnggota);
-        $this->pesan = "{$user->name} ditambahkan ke role ".$this->labelRole($role).'.';
+        $this->dispatch('toast', pesan: "{$user->name} ditambahkan ke role ".$this->labelRole($role).'.');
     }
 
     public function keluarkan(int $userId): void
@@ -268,7 +266,7 @@ new #[Layout('admin::layouts.app')] #[Title('Hak Akses')] class extends Componen
         $user->removeRole($role);
 
         unset($this->daftarRole, $this->anggota, $this->calonAnggota);
-        $this->pesan = "{$user->name} dikeluarkan dari role ".$this->labelRole($role).'.';
+        $this->dispatch('toast', pesan: "{$user->name} dikeluarkan dari role ".$this->labelRole($role).'.');
     }
 
     public function hapusRole(): void
@@ -283,7 +281,7 @@ new #[Layout('admin::layouts.app')] #[Title('Hak Akses')] class extends Componen
 
         $this->dipilih = null;
         unset($this->daftarRole, $this->role);
-        $this->pesan = "Role {$nama} dihapus.";
+        $this->dispatch('toast', pesan: "Role {$nama} dihapus.");
     }
 
     /**
@@ -334,14 +332,6 @@ new #[Layout('admin::layouts.app')] #[Title('Hak Akses')] class extends Componen
         <p class="mt-1 max-w-2xl text-sm text-slate-500">Atur role, izin tiap role, dan siapa yang memegangnya. Satu pengguna boleh punya beberapa role; izinnya digabung. Izin baru muncul di sini saat modulnya dipasang.</p>
     </div>
 
-    @if ($pesan && ! $dipilih)
-        <div class="flex items-start justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800 ring-1 ring-emerald-200" role="status" wire:key="pesan-{{ md5($pesan) }}">
-            <span>{{ $pesan }}</span>
-            <button type="button" wire:click="$set('pesan', null)" class="text-emerald-700 hover:text-emerald-900" aria-label="Tutup pesan">
-                <x-sisfo.ikon nama="x-mark" class="size-4" />
-            </button>
-        </div>
-    @endif
 
     <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-utama-50/60 p-4 ring-1 ring-utama-100">
         <div class="max-w-2xl text-sm">
@@ -419,9 +409,6 @@ new #[Layout('admin::layouts.app')] #[Title('Hak Akses')] class extends Componen
                 </div>
 
                 <div class="flex-1 space-y-7 overflow-y-auto px-6 py-5 text-sm">
-                    @if ($pesan)
-                        <p class="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800 ring-1 ring-emerald-200" role="status" wire:key="pesan-panel-{{ md5($pesan) }}">{{ $pesan }}</p>
-                    @endif
 
                     @unless ($sistem)
                         <section>

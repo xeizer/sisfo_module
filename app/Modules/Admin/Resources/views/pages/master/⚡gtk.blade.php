@@ -37,7 +37,6 @@ new #[Layout('admin::layouts.app')] #[Title('Data GTK')] class extends Component
 
     public string $gelarBelakang = '';
 
-    public ?string $pesan = null;
 
     public function mount(): void
     {
@@ -138,7 +137,6 @@ new #[Layout('admin::layouts.app')] #[Title('Data GTK')] class extends Component
     public function buka(string $ptkId): void
     {
         $this->dipilih = $ptkId;
-        $this->pesan = null;
         $this->resetValidation();
         unset($this->detail, $this->akunDetail);
 
@@ -174,7 +172,7 @@ new #[Layout('admin::layouts.app')] #[Title('Data GTK')] class extends Component
         ]);
 
         unset($this->detail, $this->gtk);
-        $this->pesan = "Gelar disimpan. Nama lengkap: {$gtk->nama_lengkap}";
+        $this->dispatch('toast', pesan: "Gelar disimpan. Nama lengkap: {$gtk->nama_lengkap}");
     }
 };
 ?>
@@ -294,9 +292,6 @@ new #[Layout('admin::layouts.app')] #[Title('Data GTK')] class extends Component
                     @can(\App\Modules\Admin\Enums\IzinAdmin::KelolaMaster->value)
                         <section class="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200">
                             <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Gelar (diisi lokal)</h3>
-                            @if ($pesan)
-                                <p class="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800 ring-1 ring-emerald-200" role="status">{{ $pesan }}</p>
-                            @endif
                             <form wire:submit="simpanGelar" class="mt-3 space-y-3">
                                 <div class="grid grid-cols-2 gap-3">
                                     <div>

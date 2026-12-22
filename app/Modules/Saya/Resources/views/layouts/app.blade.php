@@ -22,8 +22,6 @@
     </header>
 
     <main class="mx-auto max-w-5xl px-4 py-6">
-        <x-sisfo.notifikasi />
-
         {{ $slot }}
     </main>
 </x-sisfo.dokumen>

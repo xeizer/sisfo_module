@@ -22,7 +22,6 @@ new #[Layout('admin::layouts.app')] #[Title('Data Jurusan')] class extends Compo
 
     public string $kelompok = '';
 
-    public ?string $pesan = null;
 
     public function mount(): void
     {
@@ -68,7 +67,6 @@ new #[Layout('admin::layouts.app')] #[Title('Data Jurusan')] class extends Compo
 
         $this->diedit = $jurusan->jurusan_id;
         $this->kelompok = (string) $jurusan->kelompok;
-        $this->pesan = null;
         $this->resetValidation();
     }
 
@@ -95,9 +93,9 @@ new #[Layout('admin::layouts.app')] #[Title('Data Jurusan')] class extends Compo
 
         $this->diedit = null;
         unset($this->jurusan, $this->daftarKelompok);
-        $this->pesan = $kelompok !== ''
+        $this->dispatch('toast', pesan: $kelompok !== ''
             ? "Kelompok {$jurusan->nama} disimpan: {$kelompok}."
-            : "Kelompok {$jurusan->nama} dikosongkan.";
+            : "Kelompok {$jurusan->nama} dikosongkan.");
     }
 };
 ?>
@@ -111,14 +109,6 @@ new #[Layout('admin::layouts.app')] #[Title('Data Jurusan')] class extends Compo
         <span class="rounded-full bg-white px-3 py-1 text-sm font-semibold text-slate-600 ring-1 ring-slate-200">{{ $this->jurusan->count() }} jurusan</span>
     </div>
 
-    @if ($pesan)
-        <div class="flex items-start justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800 ring-1 ring-emerald-200" role="status" wire:key="pesan-{{ md5($pesan) }}">
-            <span>{{ $pesan }}</span>
-            <button type="button" wire:click="$set('pesan', null)" class="text-emerald-700 hover:text-emerald-900" aria-label="Tutup pesan">
-                <x-sisfo.ikon nama="x-mark" class="size-4" />
-            </button>
-        </div>
-    @endif
 
     <datalist id="saran-kelompok">
         @foreach ($this->daftarKelompok as $item)

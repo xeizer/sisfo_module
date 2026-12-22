@@ -15,8 +15,8 @@ Setiap modul (termasuk modul baru) wajib punya layout sendiri di `app/Modules/{M
 Bagian yang sama di semua modul (head + Tailwind CDN + @livewireStyles/@livewireScripts, notifikasi flash, menu akun) jangan disalin; pakai komponen bersama `<x-sisfo.*>` di `resources/views/components/sisfo/`.
 Perubahan tampilan dasar dilakukan di komponen bersama, bukan di tiap layout.
 
-## Notifikasi dalam halaman untuk pesan penting, toast untuk konfirmasi singkat
-Pesan yang penting, panjang, perlu tindak lanjut, atau berisi kegagalan tetap ditampilkan di dalam halaman (properti `$pesan`/`$pesanGagal` atau flash session `status`/`peringatan` lewat `<x-sisfo.notifikasi />`), karena harus bisa dibaca sampai selesai.
-Toast hanya untuk konfirmasi singkat atas aksi kecil (mis. urutan diubah, disalin, status diaktifkan): `$this->dispatch('toast', pesan: '...')` dari Livewire atau `$dispatch('toast', { pesan: '...' })` dari Alpine; jenis `peringatan` opsional.
-Toast sudah terpasang otomatis lewat `<x-sisfo.dokumen>` di semua halaman ber-Livewire; jangan memasangnya lagi di layout modul dan jangan membuat komponen toast sendiri.
-Jangan mengubah notifikasi dalam halaman yang sudah ada menjadi toast, dan jangan menampilkan pesan yang sama di kedua tempat.
+## Semua notifikasi memakai toast
+Semua notifikasi (berhasil, peringatan, gagal) ditampilkan lewat toast bersama, bukan kotak pesan di dalam halaman.
+Dari Livewire: `$this->dispatch('toast', pesan: '...')`; tambahkan `jenis: 'peringatan'` atau `jenis: 'gagal'` untuk kondisi yang perlu perhatian atau kegagalan (keduanya tetap tampil sampai ditutup). Dari Alpine: `$dispatch('toast', { pesan: '...' })`. Setelah redirect: flash session `status`, `peringatan`, atau `gagal`.
+Toast sudah terpasang otomatis lewat `<x-sisfo.dokumen>` di semua halaman ber-Livewire; jangan memasangnya lagi di layout modul, jangan membuat komponen toast sendiri, dan jangan menambah properti `$pesan` beserta kotak pesannya.
+Yang tetap di dalam halaman karena berupa data atau aksi, bukan notifikasi: galat validasi per isian, tabel/daftar hasil (mis. password akun baru, ringkasan sinkron, riwayat), keadaan kosong, dan panel yang memuat tombol tindak lanjut (mis. rem pengaman sinkron).

@@ -88,7 +88,7 @@ class AkunGtkTest extends TestCase
         Livewire::test(self::KOMPONEN)
             ->call('buatSemua')
             ->assertSet('hasil', [])
-            ->assertSee('Semua GTK aktif sudah punya akun.');
+            ->assertDispatched('toast', pesan: 'Semua GTK aktif sudah punya akun.', jenis: 'peringatan');
     }
 
     public function test_gtk_nonaktif_atau_id_diakali_ditolak(): void

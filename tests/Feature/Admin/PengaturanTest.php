@@ -48,7 +48,7 @@ class PengaturanTest extends TestCase
             ->set('namaSekolah', 'SMK Contoh')
             ->call('simpanIdentitas')
             ->assertHasNoErrors()
-            ->assertSee('Identitas aplikasi tersimpan');
+            ->assertDispatched('toast', fn (string $nama, array $data): bool => str_contains($data['pesan'], 'Identitas aplikasi tersimpan'));
 
         $this->get('http://admin.sisfo.test/')
             ->assertSee('<title>Beranda Admin · Simak SMK Contoh</title>', false)
@@ -161,17 +161,16 @@ class PengaturanTest extends TestCase
 
         Livewire::test(self::KOMPONEN, ['tab' => 'koneksi'])
             ->call('tesKoneksi')
-            ->assertSet('hasilTes.berhasil', true)
-            ->assertSee('Terhubung ke Dapodik: SMKN Contoh');
+            ->assertDispatched('toast', fn (string $nama, array $data): bool => str_contains($data['pesan'], 'Terhubung ke Dapodik: SMKN Contoh'));
 
         Http::assertSent(fn (Request $request): bool => $request->hasHeader('Authorization', 'Bearer token-lama')
             && str_starts_with($request->url(), 'http://10.0.0.5:5774/WebService/getSekolah'));
 
         $npsnDapodik = '99999999';
-        Livewire::test(self::KOMPONEN, ['tab' => 'koneksi'])->call('tesKoneksi')->assertSet('hasilTes.berhasil', false)->assertSee('tidak sama');
+        Livewire::test(self::KOMPONEN, ['tab' => 'koneksi'])->call('tesKoneksi')->assertDispatched('toast', fn (string $nama, array $data): bool => str_contains($data['pesan'], 'tidak sama') && ($data['jenis'] ?? null) === 'gagal');
 
         $mati = true;
-        Livewire::test(self::KOMPONEN, ['tab' => 'koneksi'])->call('tesKoneksi')->assertSet('hasilTes.berhasil', false)->assertSee('tidak bisa dihubungi');
+        Livewire::test(self::KOMPONEN, ['tab' => 'koneksi'])->call('tesKoneksi')->assertDispatched('toast', fn (string $nama, array $data): bool => str_contains($data['pesan'], 'tidak bisa dihubungi') && ($data['jenis'] ?? null) === 'gagal');
 
         $this->assertSame('10.0.0.5', KoneksiDapodik::sole()->alamat_ip, 'Tes koneksi tidak boleh menyimpan.');
     }

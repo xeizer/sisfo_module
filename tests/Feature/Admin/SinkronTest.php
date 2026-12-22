@@ -70,8 +70,7 @@ class SinkronTest extends TestCase
 
         Livewire::test(self::KOMPONEN)
             ->call('mulai')
-            ->assertSee('Sinkron gagal')
-            ->assertSee('tidak bisa dihubungi')
+            ->assertDispatched('toast', pesan: 'Sinkron gagal: Dapodik di 10.0.0.5:5774 tidak bisa dihubungi.', jenis: 'gagal')
             ->assertDontSee('Tetap jalankan');
     }
 

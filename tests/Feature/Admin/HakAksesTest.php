@@ -48,7 +48,7 @@ class HakAksesTest extends TestCase
             ->set('namaBaru', '  Tim   Adiwiyata ')
             ->call('buatRole')
             ->assertHasNoErrors()
-            ->assertSee('Role Tim Adiwiyata dibuat');
+            ->assertDispatched('toast', fn (string $nama, array $data): bool => str_contains($data['pesan'], 'Role Tim Adiwiyata dibuat'));
 
         $role = Role::findByName('Tim Adiwiyata', 'web');
         $komponen->assertSet('dipilih', $role->id)
@@ -168,11 +168,11 @@ class HakAksesTest extends TestCase
             ->set('cariAnggota', 'rina')
             ->assertSee('Rina Guru')
             ->call('tambahAnggota', $guru->id)
-            ->assertSee('Rina Guru ditambahkan');
+            ->assertDispatched('toast', fn (string $nama, array $data): bool => str_contains($data['pesan'], 'Rina Guru ditambahkan'));
 
         $this->assertTrue($guru->fresh()->hasRole('Guru'));
 
-        $komponen->call('keluarkan', $guru->id)->assertSee('dikeluarkan');
+        $komponen->call('keluarkan', $guru->id)->assertDispatched('toast', fn (string $nama, array $data): bool => str_contains($data['pesan'], 'dikeluarkan'));
         $this->assertFalse($guru->fresh()->hasRole('Guru'));
 
         Livewire::test(self::KOMPONEN)
@@ -230,7 +230,7 @@ class HakAksesTest extends TestCase
         Livewire::test(self::KOMPONEN)
             ->assertSee('Terapkan ke 1 akun lama')
             ->call('terapkanPeranOtomatis')
-            ->assertSee('1 akun diperiksa, 1 akun mendapat role baru');
+            ->assertDispatched('toast', fn (string $nama, array $data): bool => str_contains($data['pesan'], '1 akun diperiksa, 1 akun mendapat role baru'));
 
         $this->assertTrue($akunSiswa->fresh()->hasRole(Peran::Siswa->value));
     }

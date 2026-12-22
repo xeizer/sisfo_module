@@ -46,13 +46,33 @@ class LayoutSayaTest extends TestCase
             ->assertSee('data-csrf', false);
     }
 
-    public function test_notifikasi_flash_tampil_lewat_komponen_bersama(): void
+    public function test_notifikasi_flash_tampil_sebagai_toast(): void
     {
-        $this->actingAs(User::factory()->create())
-            ->withSession(['status' => 'Password berhasil diganti.'])
+        $html = $this->actingAs(User::factory()->create())
+            ->withSession(['status' => 'Password berhasil diganti.', 'peringatan' => 'Lengkapi profil Anda.', 'gagal' => 'Gagal <b>menyimpan</b>.'])
             ->get(self::URL_SAYA.'/')
             ->assertOk()
-            ->assertSee('Password berhasil diganti.');
+            ->assertSee('data-toast', false)
+            ->assertDontSee('Gagal <b>menyimpan</b>.', false)
+            ->assertDontSee('border-emerald-200 bg-emerald-50', false)
+            ->getContent();
+
+        $toast = substr($html, strpos($html, 'data-toast') - 2000);
+
+        // Data awal toast dikirim lewat @js (JSON), lengkap dengan jenisnya.
+        $this->assertMatchesRegularExpression('/x-init="[^"]*Password berhasil diganti\./', $toast);
+        foreach (['berhasil', 'peringatan', 'gagal', 'Lengkapi profil Anda.'] as $isi) {
+            $this->assertStringContainsString($isi, $toast);
+        }
+    }
+
+    public function test_flash_di_halaman_login_tampil_sebagai_toast(): void
+    {
+        $this->withSession(['status' => 'Anda sudah keluar.'])
+            ->get(self::URL_SAYA.'/login')
+            ->assertOk()
+            ->assertSee('data-toast', false)
+            ->assertSee('Anda sudah keluar.');
     }
 
     public function test_halaman_sementara_tidak_memuat_skrip_livewire(): void

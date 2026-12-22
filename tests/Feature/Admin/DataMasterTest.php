@@ -128,7 +128,7 @@ class DataMasterTest extends TestCase
             ->assertSee('Drs. Ahmad Fauzi, M.Pd.')
             ->call('simpanGelar')
             ->assertHasNoErrors()
-            ->assertSee('Gelar disimpan');
+            ->assertDispatched('toast', fn (string $nama, array $data): bool => str_contains($data['pesan'], 'Gelar disimpan'));
 
         $gtk->refresh();
         $this->assertSame('Drs.', $gtk->gelar_depan);
@@ -194,7 +194,7 @@ class DataMasterTest extends TestCase
             ->call('simpan')
             ->assertHasNoErrors()
             ->assertSet('diedit', null)
-            ->assertSee('Kelompok Teknik Komputer dan Jaringan disimpan: TKJ.');
+            ->assertDispatched('toast', pesan: 'Kelompok Teknik Komputer dan Jaringan disimpan: TKJ.');
 
         $this->assertSame('TKJ', $lama->refresh()->kelompok);
 
@@ -202,7 +202,7 @@ class DataMasterTest extends TestCase
             ->call('edit', $baru->jurusan_id)
             ->set('kelompok', '')
             ->call('simpan')
-            ->assertSee('dikosongkan');
+            ->assertDispatched('toast', fn (string $nama, array $data): bool => str_contains($data['pesan'], 'dikosongkan'));
 
         $this->assertNull($baru->refresh()->kelompok);
     }

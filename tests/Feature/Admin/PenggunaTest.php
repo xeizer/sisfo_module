@@ -84,7 +84,7 @@ class PenggunaTest extends TestCase
 
         Livewire::test(self::KOMPONEN)
             ->call('ubahStatus', $target->id)
-            ->assertSee('Akun Budi dinonaktifkan');
+            ->assertDispatched('toast', fn (string $nama, array $data): bool => str_contains($data['pesan'], 'Akun Budi dinonaktifkan'));
 
         $this->assertFalse($target->fresh()->aktif);
         $this->assertFalse($target->fresh()->bolehLogin());
@@ -166,7 +166,7 @@ class PenggunaTest extends TestCase
         Livewire::test(self::KOMPONEN)
             ->assertSee('Jadikan admin')
             ->call('aturAdmin', $target->id)
-            ->assertSee('Calon Admin sekarang menjadi admin.');
+            ->assertDispatched('toast', pesan: 'Calon Admin sekarang menjadi admin.');
         $this->assertTrue($target->fresh()->hasRole(Peran::Admin->value));
 
         Livewire::test(self::KOMPONEN)->call('aturAdmin', $target->id);

@@ -28,7 +28,6 @@ new #[Layout('admin::layouts.app')] #[Title('Akun Siswa')] class extends Compone
     /** @var list<array{nama: string, username: string, password: string, peringatan: ?string}> */
     public array $hasil = [];
 
-    public ?string $pesanGagal = null;
 
     public function mount(): void
     {
@@ -37,7 +36,7 @@ new #[Layout('admin::layouts.app')] #[Title('Akun Siswa')] class extends Compone
 
     public function updatedRombel(): void
     {
-        $this->reset('emailSiswa', 'pesanGagal');
+        $this->reset('emailSiswa');
     }
 
     /**
@@ -92,7 +91,6 @@ new #[Layout('admin::layouts.app')] #[Title('Akun Siswa')] class extends Compone
     public function buatAkun(string $pesertaDidikId, PembuatAkun $pembuatAkun): void
     {
         $this->authorize('create', User::class);
-        $this->pesanGagal = null;
 
         $this->validate(
             ["emailSiswa.{$pesertaDidikId}" => ['nullable', 'email', 'max:255']],
@@ -107,14 +105,13 @@ new #[Layout('admin::layouts.app')] #[Title('Akun Siswa')] class extends Compone
     public function buatSatuRombel(PembuatAkun $pembuatAkun): void
     {
         $this->authorize('create', User::class);
-        $this->pesanGagal = null;
 
         $rombel = $this->rombelTerpilih ?? abort(404);
 
-        $this->jalankan(fn (): array => $pembuatAkun->buatUntukRombel($rombel));
+        $berhasil = $this->jalankan(fn (): array => $pembuatAkun->buatUntukRombel($rombel));
 
-        if ($this->hasil === [] && $this->pesanGagal === null) {
-            $this->pesanGagal = "Semua siswa aktif di {$rombel->nama} sudah punya akun.";
+        if ($berhasil && $this->hasil === []) {
+            $this->dispatch('toast', pesan: "Semua siswa aktif di {$rombel->nama} sudah punya akun.", jenis: 'peringatan');
         }
     }
 
@@ -124,17 +121,23 @@ new #[Layout('admin::layouts.app')] #[Title('Akun Siswa')] class extends Compone
     }
 
     /**
+     * Jalankan pembuatan akun; kegagalan dikirim sebagai toast.
+     *
      * @param  Closure(): list<array{nama: string, username: string, password: string, peringatan: ?string}>  $aksi
      */
-    private function jalankan(Closure $aksi): void
+    private function jalankan(Closure $aksi): bool
     {
         try {
             $this->hasil = $aksi();
+
+            return true;
         } catch (AkunTidakBisaDibuat $e) {
-            $this->pesanGagal = $e->getMessage();
+            $this->dispatch('toast', pesan: $e->getMessage(), jenis: 'gagal');
         } catch (UniqueConstraintViolationException) {
-            $this->pesanGagal = 'Akun baru saja dibuat oleh admin lain. Muat ulang halaman lalu periksa kembali.';
+            $this->dispatch('toast', pesan: 'Akun baru saja dibuat oleh admin lain. Muat ulang halaman lalu periksa kembali.', jenis: 'gagal');
         }
+
+        return false;
     }
 };
 ?>
@@ -149,9 +152,6 @@ new #[Layout('admin::layouts.app')] #[Title('Akun Siswa')] class extends Compone
         @include('admin::partials.daftar-password', ['hasil' => $hasil])
     @endif
 
-    @if ($pesanGagal)
-        <div class="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800 ring-1 ring-rose-200 print:hidden" role="alert">{{ $pesanGagal }}</div>
-    @endif
 
     <div class="flex flex-wrap items-center gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200/70 print:hidden">
         <label for="rombel" class="text-sm font-medium text-slate-700">Rombel</label>

@@ -45,12 +45,7 @@ new #[Layout('admin::layouts.app')] #[Title('Pengaturan')] class extends Compone
     /** Tidak pernah diisi dari database; kosong berarti token lama tetap dipakai. */
     public string $token = '';
 
-    /** @var array{berhasil: bool, pesan: string}|null */
-    public ?array $hasilTes = null;
-
     public string $semesterPilihan = '';
-
-    public ?string $pesan = null;
 
     public function mount(): void
     {
@@ -75,7 +70,6 @@ new #[Layout('admin::layouts.app')] #[Title('Pengaturan')] class extends Compone
     public function pilihTab(string $tab): void
     {
         $this->tab = in_array($tab, ['identitas', 'koneksi', 'semester'], true) ? $tab : 'identitas';
-        $this->reset('pesan', 'hasilTes');
         $this->resetValidation();
     }
 
@@ -114,7 +108,7 @@ new #[Layout('admin::layouts.app')] #[Title('Pengaturan')] class extends Compone
             Pengaturan::NAMA_SEKOLAH => trim($data['namaSekolah']),
         ]);
 
-        $this->pesan = 'Identitas aplikasi tersimpan. Muat ulang halaman untuk melihat perubahan di sidebar.';
+        $this->dispatch('toast', pesan: 'Identitas aplikasi tersimpan. Muat ulang halaman untuk melihat perubahan di sidebar.');
     }
 
     public function simpanLogo(): void
@@ -135,7 +129,7 @@ new #[Layout('admin::layouts.app')] #[Title('Pengaturan')] class extends Compone
         }
 
         $this->reset('logo');
-        $this->pesan = 'Logo baru tersimpan.';
+        $this->dispatch('toast', pesan: 'Logo baru tersimpan.');
     }
 
     public function pakaiLogoBawaan(): void
@@ -150,7 +144,7 @@ new #[Layout('admin::layouts.app')] #[Title('Pengaturan')] class extends Compone
             Storage::disk('public')->delete($logoLama);
         }
 
-        $this->pesan = 'Kembali memakai logo bawaan.';
+        $this->dispatch('toast', pesan: 'Kembali memakai logo bawaan.');
     }
 
     public function simpanKoneksi(): void
@@ -167,15 +161,13 @@ new #[Layout('admin::layouts.app')] #[Title('Pengaturan')] class extends Compone
             ...(filled($data['token']) ? ['token' => $data['token']] : []),
         ])->save();
 
-        $this->reset('token', 'hasilTes');
-        $this->pesan = 'Koneksi Dapodik tersimpan.';
+        $this->reset('token');
+        $this->dispatch('toast', pesan: 'Koneksi Dapodik tersimpan.');
     }
 
     public function tesKoneksi(): void
     {
         $this->authorize(IzinAdmin::KelolaPengaturan->value);
-        $this->reset('pesan');
-
         $data = $this->validasiKoneksi();
 
         $koneksi = new KoneksiDapodik([
@@ -194,14 +186,16 @@ new #[Layout('admin::layouts.app')] #[Title('Pengaturan')] class extends Compone
 
             $npsnDapodik = trim((string) ($sekolah['npsn'] ?? ''));
 
-            $this->hasilTes = $npsnDapodik === $data['npsn']
-                ? ['berhasil' => true, 'pesan' => 'Terhubung ke Dapodik: '.($sekolah['nama'] ?? 'sekolah').'. Jangan lupa simpan bila ada perubahan.']
-                : ['berhasil' => false, 'pesan' => "Terhubung, tetapi NPSN dari Dapodik ({$npsnDapodik}) tidak sama dengan NPSN yang diisi."];
+            if ($npsnDapodik === $data['npsn']) {
+                $this->dispatch('toast', pesan: 'Terhubung ke Dapodik: '.($sekolah['nama'] ?? 'sekolah').'. Jangan lupa simpan bila ada perubahan.');
+            } else {
+                $this->dispatch('toast', pesan: "Terhubung, tetapi NPSN dari Dapodik ({$npsnDapodik}) tidak sama dengan NPSN yang diisi.", jenis: 'gagal');
+            }
         } catch (DapodikException $e) {
-            $this->hasilTes = ['berhasil' => false, 'pesan' => $e->getMessage()];
+            $this->dispatch('toast', pesan: $e->getMessage(), jenis: 'gagal');
         } catch (Throwable $e) {
             Log::warning('Tes koneksi Dapodik gagal tak terduga', ['kelas' => $e::class]);
-            $this->hasilTes = ['berhasil' => false, 'pesan' => 'Tes koneksi gagal karena kesalahan tak terduga. Coba lagi atau hubungi pengembang.'];
+            $this->dispatch('toast', pesan: 'Tes koneksi gagal karena kesalahan tak terduga. Coba lagi atau hubungi pengembang.', jenis: 'gagal');
         }
     }
 
@@ -219,7 +213,7 @@ new #[Layout('admin::layouts.app')] #[Title('Pengaturan')] class extends Compone
         });
 
         unset($this->daftarSemester);
-        $this->pesan = 'Semester aktif diperbarui.';
+        $this->dispatch('toast', pesan: 'Semester aktif diperbarui.');
     }
 
     /**
@@ -254,12 +248,6 @@ new #[Layout('admin::layouts.app')] #[Title('Pengaturan')] class extends Compone
         @endforeach
     </nav>
 
-    @if ($pesan)
-        <div class="flex items-start justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800 ring-1 ring-emerald-200" role="status">
-            <span>{{ $pesan }}</span>
-            <button type="button" wire:click="$set('pesan', null)" aria-label="Tutup pesan"><x-sisfo.ikon nama="x-mark" class="size-4" /></button>
-        </div>
-    @endif
 
     @if ($tab === 'identitas')
         <div class="grid gap-5 lg:grid-cols-2">
@@ -356,13 +344,6 @@ new #[Layout('admin::layouts.app')] #[Title('Pengaturan')] class extends Compone
                 @error('token') <p class="mt-1 text-xs text-rose-600" role="alert">{{ $message }}</p> @enderror
             </div>
 
-            @if ($hasilTes)
-                <div @class([
-                    'rounded-xl px-4 py-3 text-sm ring-1',
-                    'bg-emerald-50 text-emerald-800 ring-emerald-200' => $hasilTes['berhasil'],
-                    'bg-rose-50 text-rose-800 ring-rose-200' => ! $hasilTes['berhasil'],
-                ]) role="status">{{ $hasilTes['pesan'] }}</div>
-            @endif
 
             <div class="flex flex-wrap gap-2">
                 <button type="submit" wire:loading.attr="disabled" wire:target="simpanKoneksi,tesKoneksi" class="rounded-lg bg-utama-600 px-4 py-2 text-sm font-semibold text-white hover:bg-utama-700 disabled:opacity-50">

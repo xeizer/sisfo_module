@@ -65,7 +65,7 @@ class ProfilSekolahTest extends TestCase
             ->set('mediaSosial.instagram', 'https://instagram.com/smkn7')
             ->call('simpanUmum')
             ->assertHasNoErrors()
-            ->assertSee('Bagian umum disimpan.');
+            ->assertDispatched('toast', pesan: 'Bagian umum disimpan.');
 
         $this->assertSame('Cerdas, terampil, berkarakter', Pengaturan::ambil(Pengaturan::TAGLINE));
 
@@ -111,7 +111,7 @@ class ProfilSekolahTest extends TestCase
         Storage::disk('public')->assertMissing($jalurLama);
         Storage::disk('public')->assertExists($jalurBaru);
 
-        $komponen->call('hapusFoto', 'hero')->assertSee('Foto dihapus.');
+        $komponen->call('hapusFoto', 'hero')->assertDispatched('toast', pesan: 'Foto dihapus.');
 
         Storage::disk('public')->assertMissing($jalurBaru);
         $this->assertNull(Pengaturan::ambil(Pengaturan::FOTO_HERO));
@@ -198,7 +198,7 @@ class ProfilSekolahTest extends TestCase
         $this->assertSame(['PPLG'], array_keys($tersimpan));
         Storage::disk('public')->assertExists($tersimpan['PPLG']['foto']);
 
-        $komponen->call('hapusFotoProgram', 0)->assertSee('Foto program keahlian dihapus.');
+        $komponen->call('hapusFotoProgram', 0)->assertDispatched('toast', pesan: 'Foto program keahlian dihapus.');
 
         Storage::disk('public')->assertMissing($tersimpan['PPLG']['foto']);
         $this->assertNull(json_decode(Pengaturan::ambil(Pengaturan::PROGRAM_KEAHLIAN), true)['PPLG']['foto']);
@@ -239,7 +239,7 @@ class ProfilSekolahTest extends TestCase
         Storage::disk('public')->assertMissing($logoLama);
         Storage::disk('public')->assertExists($logoBaru);
 
-        $komponen->call('hapusLogoProgram', 0)->assertSee('Logo program keahlian dihapus.');
+        $komponen->call('hapusLogoProgram', 0)->assertDispatched('toast', pesan: 'Logo program keahlian dihapus.');
 
         Storage::disk('public')->assertMissing($logoBaru);
         $this->assertNull(json_decode(Pengaturan::ambil(Pengaturan::PROGRAM_KEAHLIAN), true)['PPLG']['logo']);
@@ -279,7 +279,7 @@ class ProfilSekolahTest extends TestCase
             ])
             ->call('tambahGaleri')
             ->assertHasNoErrors()
-            ->assertSee('Foto galeri ditambahkan.');
+            ->assertDispatched('toast', pesan: 'Foto galeri ditambahkan.');
 
         $galeri = fn (): array => json_decode((string) Pengaturan::ambil(Pengaturan::GALERI), true) ?? [];
         [$a, $b, $c] = array_column($galeri(), 'foto');
@@ -304,7 +304,7 @@ class ProfilSekolahTest extends TestCase
             ->call('geserGaleri', 2, 1)->assertNotDispatched('toast');
         $this->assertSame([$a, $c, $b], array_column($galeri(), 'foto'));
 
-        $komponen->call('hapusGaleri', 0)->assertSee('Foto galeri dihapus.');
+        $komponen->call('hapusGaleri', 0)->assertDispatched('toast', pesan: 'Foto galeri dihapus.');
 
         Storage::disk('public')->assertMissing($a);
         $this->assertSame([$c, $b], array_column($galeri(), 'foto'));
