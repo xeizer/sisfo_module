@@ -97,8 +97,17 @@
     {{-- ANGKA --}}
     <section class="relative z-10 mx-auto -mt-14 max-w-6xl px-4" aria-label="Sekolah dalam angka">
         <div class="rounded-2xl bg-white shadow-xl ring-1 ring-slate-200/70">
-            <dl class="grid grid-cols-2 gap-4 p-5 sm:grid-cols-4 sm:p-6">
-                @foreach ([['Siswa aktif', $statistik['siswa']], ['Guru & Tendik', $statistik['gtk']], ['Rombongan belajar', $statistik['rombel']], ['Program keahlian', $statistik['program']]] as [$label, $nilai])
+            @php
+                // Kotak program keahlian disembunyikan bila belum ada kelompok jurusan (hasil 0).
+                $angkaSekolah = array_filter([
+                    ['Siswa aktif', $statistik['siswa']],
+                    ['Guru & Tendik', $statistik['gtk']],
+                    ['Rombongan belajar', $statistik['rombel']],
+                    $statistik['program'] > 0 ? ['Program keahlian', $statistik['program']] : null,
+                ]);
+            @endphp
+            <dl @class(['grid grid-cols-2 gap-4 p-5 sm:p-6', 'sm:grid-cols-4' => count($angkaSekolah) === 4, 'sm:grid-cols-3' => count($angkaSekolah) === 3])>
+                @foreach ($angkaSekolah as [$label, $nilai])
                     <div class="flex flex-col-reverse text-center">
                         <dt class="mt-1 text-sm text-slate-500">{{ $label }}</dt>
                         <dd class="text-3xl font-extrabold text-slate-900">{{ $angka($nilai) }}</dd>

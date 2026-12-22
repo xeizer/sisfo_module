@@ -30,6 +30,7 @@ class DataBeranda
 
     /**
      * Jumlah siswa aktif, GTK aktif, rombel kelas, dan program keahlian semester aktif (cache 10 menit).
+     * Program keahlian dihitung per kelompok jurusan; jurusan tanpa kelompok tidak dihitung.
      *
      * @return array{siswa: int, gtk: int, rombel: int, program: int}
      */
@@ -39,7 +40,7 @@ class DataBeranda
             'siswa' => Siswa::query()->yangAktif()->count(),
             'gtk' => Gtk::query()->yangAktif()->count(),
             'rombel' => $this->rombelKelasAktif()->count(),
-            'program' => count($this->programKeahlian()),
+            'program' => count(array_filter(array_column($this->programKeahlian(), 'kode'))),
         ]);
     }
 

@@ -4,6 +4,7 @@ namespace Tests\Feature\Home;
 
 use App\Models\Pengaturan;
 use App\Models\User;
+use App\Modules\Home\Services\DataBeranda;
 use App\Modules\Master\Models\Gtk;
 use App\Modules\Master\Models\Jurusan;
 use App\Modules\Master\Models\Rombel;
@@ -11,6 +12,7 @@ use App\Modules\Master\Models\Sekolah;
 use App\Modules\Master\Models\Semester;
 use App\Modules\Master\Models\Siswa;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 class BerandaTest extends TestCase
@@ -218,5 +220,29 @@ class BerandaTest extends TestCase
         $this->assertSame(2, substr_count($html, 'storage/profil/logo-dkv.png'));
         $this->assertStringContainsString('alt="Logo DKV"', $html);
         $this->assertStringNotContainsString('alt="Logo TO"', $html);
+    }
+
+    public function test_jumlah_program_keahlian_dihitung_per_kelompok_saja(): void
+    {
+        $semester = Semester::factory()->aktif()->create();
+        $tanpaKelompok = Jurusan::factory()->create(['nama' => 'Teknik Otomotif', 'kelompok' => null]);
+        Rombel::factory()->create(['semester_id' => $semester->semester_id, 'jurusan_id' => $tanpaKelompok->jurusan_id]);
+
+        $this->get($this->urlBeranda())
+            ->assertOk()
+            ->assertSee('Teknik Otomotif')
+            ->assertDontSee('Program keahlian</dt>', false)
+            ->assertSee('sm:grid-cols-3', false);
+
+        Cache::forget('home.statistik');
+        foreach (['Teknik Komputer dan Jaringan', 'Teknik Jaringan Komputer dan Telekomunikasi'] as $nama) {
+            $jurusan = Jurusan::factory()->create(['nama' => $nama, 'kelompok' => 'TJKT']);
+            Rombel::factory()->create(['semester_id' => $semester->semester_id, 'jurusan_id' => $jurusan->jurusan_id]);
+        }
+
+        $this->assertSame(1, app(DataBeranda::class)->statistik()['program']);
+        $this->get($this->urlBeranda())
+            ->assertSeeInOrder(['Program keahlian</dt>', '>1</dd>'], false)
+            ->assertSee('Teknik Otomotif');
     }
 }
