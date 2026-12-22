@@ -15,7 +15,7 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
 /**
- * Profil sekolah untuk halaman publik (modul Home): umum, sambutan, visi misi tujuan, program keahlian.
+ * Profil sekolah untuk halaman publik (modul Home): umum, sambutan, visi misi tujuan, program keahlian, galeri.
  * Disimpan di tabel pengaturan. Foto di disk public/profil dengan nama dari server.
  */
 new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Component
@@ -25,6 +25,8 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
     private const string FOLDER_FOTO = 'profil';
 
     private const array JENIS_FOTO = ['png', 'jpg', 'jpeg', 'webp'];
+
+    private const array DAFTAR_TAB = ['umum', 'sambutan', 'arah', 'program', 'galeri'];
 
     #[Url(except: 'umum')]
     public string $tab = 'umum';
@@ -54,13 +56,22 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
     /** @var array<int, TemporaryUploadedFile|null> indeks program => foto baru */
     public array $fotoProgram = [];
 
+    /** @var array<int, TemporaryUploadedFile|null> indeks program => logo baru */
+    public array $logoProgram = [];
+
+    /** @var list<string> keterangan galeri, sejajar dengan urutan galeri tersimpan */
+    public array $keteranganGaleri = [];
+
+    /** @var array<int, TemporaryUploadedFile> foto galeri yang akan ditambahkan */
+    public array $fotoGaleri = [];
+
     public ?string $pesan = null;
 
     public function mount(DataBeranda $data): void
     {
         $this->authorize(IzinAdmin::KelolaProfil->value);
 
-        if (! in_array($this->tab, ['umum', 'sambutan', 'arah', 'program'], true)) {
+        if (! in_array($this->tab, self::DAFTAR_TAB, true)) {
             $this->tab = 'umum';
         }
 
@@ -76,11 +87,12 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
         }
 
         $this->muatProgram($data);
+        $this->muatGaleri($data);
     }
 
     public function pilihTab(string $tab): void
     {
-        if (in_array($tab, ['umum', 'sambutan', 'arah', 'program'], true)) {
+        if (in_array($tab, self::DAFTAR_TAB, true)) {
             $this->tab = $tab;
             $this->pesan = null;
             $this->resetValidation();
@@ -193,10 +205,12 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
             'program.*.nama' => ['nullable', 'string', 'max:100'],
             'program.*.deskripsi' => ['nullable', 'string', 'max:300'],
             'fotoProgram.*' => ['nullable', 'file', 'mimes:'.implode(',', self::JENIS_FOTO), 'max:2048', 'dimensions:min_width=400,min_height=200'],
+            'logoProgram.*' => ['nullable', 'file', 'mimes:'.implode(',', self::JENIS_FOTO), 'max:1024', 'dimensions:min_width=100,min_height=100'],
         ], [], [
             'program.*.nama' => 'nama tampilan',
             'program.*.deskripsi' => 'deskripsi',
             'fotoProgram.*' => 'foto',
+            'logoProgram.*' => 'logo',
         ]);
 
         // Kunci program datang dari browser: hanya kunci yang memang ada di data Master yang diterima.
@@ -214,16 +228,22 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
                 'nama' => $this->rapikan($isian['nama'] ?? ''),
                 'deskripsi' => $this->rapikan($isian['deskripsi'] ?? ''),
                 'foto' => $tersimpan[$kunci]['foto'] ?? null,
+                'logo' => $tersimpan[$kunci]['logo'] ?? null,
             ];
 
             if (($foto = $this->fotoProgram[$indeks] ?? null) instanceof TemporaryUploadedFile) {
                 $tersimpan[$kunci]['foto'] = $this->gantiFoto($foto, $tersimpan[$kunci]['foto']);
+            }
+
+            if (($logo = $this->logoProgram[$indeks] ?? null) instanceof TemporaryUploadedFile) {
+                $tersimpan[$kunci]['logo'] = $this->gantiFoto($logo, $tersimpan[$kunci]['logo']);
             }
         }
 
         Pengaturan::simpan([Pengaturan::PROGRAM_KEAHLIAN => json_encode($tersimpan, JSON_UNESCAPED_UNICODE)]);
 
         $this->fotoProgram = [];
+        $this->logoProgram = [];
         $this->muatProgram($data);
         $this->pesan = 'Program keahlian disimpan.';
     }
@@ -251,25 +271,129 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
     {
         $this->authorize(IzinAdmin::KelolaProfil->value);
 
-        $kunci = $this->program[$indeks]['kunci'] ?? null;
-        $tersimpan = $data->profilProgramKeahlian();
+        if ($this->hapusBerkasProgram($indeks, 'foto', $data)) {
+            $this->pesan = 'Foto program keahlian dihapus.';
+        }
+    }
 
-        if ($kunci === null || ! isset($tersimpan[$kunci]['foto'])) {
+    public function hapusLogoProgram(int $indeks, DataBeranda $data): void
+    {
+        $this->authorize(IzinAdmin::KelolaProfil->value);
+
+        if ($this->hapusBerkasProgram($indeks, 'logo', $data)) {
+            $this->pesan = 'Logo program keahlian dihapus.';
+        }
+    }
+
+    /**
+     * Tambah foto galeri (bisa beberapa sekaligus) sampai batas Pengaturan::BATAS_GALERI.
+     */
+    public function tambahGaleri(DataBeranda $data): void
+    {
+        $this->authorize(IzinAdmin::KelolaProfil->value);
+
+        $galeri = $data->galeriTersimpan();
+        $sisa = max(0, Pengaturan::BATAS_GALERI - count($galeri));
+
+        $this->validate([
+            'fotoGaleri' => ['required', 'array', 'min:1', 'max:'.$sisa],
+            'fotoGaleri.*' => ['file', 'mimes:'.implode(',', self::JENIS_FOTO), 'max:2048', 'dimensions:min_width=600,min_height=300'],
+        ], [
+            'fotoGaleri.required' => 'Pilih minimal satu foto.',
+            'fotoGaleri.max' => $sisa === 0
+                ? 'Galeri sudah penuh ('.Pengaturan::BATAS_GALERI.' foto). Hapus foto lama terlebih dahulu.'
+                : 'Hanya bisa menambah '.$sisa.' foto lagi (maks. '.Pengaturan::BATAS_GALERI.').',
+        ], ['fotoGaleri' => 'foto galeri', 'fotoGaleri.*' => 'foto']);
+
+        foreach ($this->fotoGaleri as $foto) {
+            $galeri[] = ['foto' => $this->gantiFoto($foto, null), 'keterangan' => null];
+            $this->keteranganGaleri[] = '';
+        }
+
+        $this->simpanDaftarGaleri($galeri);
+
+        $this->fotoGaleri = [];
+        $this->pesan = 'Foto galeri ditambahkan.';
+    }
+
+    public function simpanKeteranganGaleri(DataBeranda $data): void
+    {
+        $this->authorize(IzinAdmin::KelolaProfil->value);
+
+        $this->validate([
+            'keteranganGaleri' => ['array'],
+            'keteranganGaleri.*' => ['nullable', 'string', 'max:100'],
+        ], [], ['keteranganGaleri.*' => 'keterangan']);
+
+        $galeri = $data->galeriTersimpan();
+
+        foreach ($galeri as $indeks => $item) {
+            $galeri[$indeks]['keterangan'] = $this->rapikan((string) ($this->keteranganGaleri[$indeks] ?? ''));
+        }
+
+        $this->simpanDaftarGaleri($galeri);
+        $this->muatGaleri($data);
+        $this->pesan = 'Keterangan galeri disimpan.';
+    }
+
+    /**
+     * Geser foto galeri satu langkah: arah -1 = naik, 1 = turun. Keterangan yang belum disimpan ikut bergeser.
+     */
+    public function geserGaleri(int $indeks, int $arah, DataBeranda $data): void
+    {
+        $this->authorize(IzinAdmin::KelolaProfil->value);
+
+        $galeri = $data->galeriTersimpan();
+        $tujuan = $indeks + ($arah < 0 ? -1 : 1);
+
+        if (! isset($galeri[$indeks], $galeri[$tujuan])) {
             return;
         }
 
-        $this->hapusBerkas($tersimpan[$kunci]['foto']);
-        $tersimpan[$kunci]['foto'] = null;
-        Pengaturan::simpan([Pengaturan::PROGRAM_KEAHLIAN => json_encode($tersimpan, JSON_UNESCAPED_UNICODE)]);
+        [$galeri[$indeks], $galeri[$tujuan]] = [$galeri[$tujuan], $galeri[$indeks]];
+        $this->simpanDaftarGaleri($galeri);
 
-        $this->muatProgram($data);
-        $this->pesan = 'Foto program keahlian dihapus.';
+        $keterangan = array_pad($this->keteranganGaleri, count($galeri), '');
+        [$keterangan[$indeks], $keterangan[$tujuan]] = [$keterangan[$tujuan], $keterangan[$indeks]];
+        $this->keteranganGaleri = $keterangan;
+        $this->pesan = null;
+    }
+
+    public function hapusGaleri(int $indeks, DataBeranda $data): void
+    {
+        $this->authorize(IzinAdmin::KelolaProfil->value);
+
+        $galeri = $data->galeriTersimpan();
+
+        if (! isset($galeri[$indeks])) {
+            return;
+        }
+
+        $this->hapusBerkas($galeri[$indeks]['foto']);
+        array_splice($galeri, $indeks, 1);
+        $this->simpanDaftarGaleri($galeri);
+
+        $keterangan = $this->keteranganGaleri;
+        array_splice($keterangan, $indeks, 1);
+        $this->keteranganGaleri = $keterangan;
+        $this->pesan = 'Foto galeri dihapus.';
+    }
+
+    /**
+     * URL foto galeri tersimpan untuk pratinjau di form.
+     *
+     * @return list<string>
+     */
+    #[Computed]
+    public function urlGaleri(): array
+    {
+        return array_column(app(DataBeranda::class)->galeri(), 'url');
     }
 
     /**
      * Daftar program untuk form, beserta URL foto tersimpan (hanya untuk tampilan).
      *
-     * @return list<array{kunci: string, kode: ?string, nama_dapodik: string, rombel: int, foto: ?string}>
+     * @return list<array{kunci: string, kode: ?string, nama_dapodik: string, rombel: int, foto: ?string, logo: ?string}>
      */
     #[Computed]
     public function infoProgram(): array
@@ -280,6 +404,7 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
             'nama_dapodik' => $program['nama_dapodik'],
             'rombel' => $program['rombel'],
             'foto' => $program['foto'],
+            'logo' => $program['logo'],
         ], app(DataBeranda::class)->programKeahlian());
     }
 
@@ -294,6 +419,40 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
         ], $data->programKeahlian());
 
         unset($this->infoProgram);
+    }
+
+    private function muatGaleri(DataBeranda $data): void
+    {
+        $this->keteranganGaleri = array_map(fn (array $item): string => (string) $item['keterangan'], $data->galeriTersimpan());
+    }
+
+    /**
+     * @param  list<array{foto: string, keterangan: ?string}>  $galeri
+     */
+    private function simpanDaftarGaleri(array $galeri): void
+    {
+        Pengaturan::simpan([Pengaturan::GALERI => $galeri === [] ? null : json_encode(array_values($galeri), JSON_UNESCAPED_UNICODE)]);
+        unset($this->urlGaleri);
+    }
+
+    /**
+     * Hapus foto atau logo satu program keahlian beserta berkasnya.
+     */
+    private function hapusBerkasProgram(int $indeks, string $jenis, DataBeranda $data): bool
+    {
+        $kunci = $this->program[$indeks]['kunci'] ?? null;
+        $tersimpan = $data->profilProgramKeahlian();
+
+        if ($kunci === null || ! in_array($jenis, ['foto', 'logo'], true) || blank($tersimpan[$kunci][$jenis] ?? null)) {
+            return false;
+        }
+
+        $this->hapusBerkas($tersimpan[$kunci][$jenis]);
+        $tersimpan[$kunci][$jenis] = null;
+        Pengaturan::simpan([Pengaturan::PROGRAM_KEAHLIAN => json_encode($tersimpan, JSON_UNESCAPED_UNICODE)]);
+        $this->muatProgram($data);
+
+        return true;
     }
 
     /**
@@ -342,7 +501,8 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
 @php
     $kelasInput = 'mt-1 w-full rounded-lg border-0 bg-white px-3 py-2 text-sm ring-1 ring-slate-300 focus:ring-2 focus:ring-utama-500 focus:outline-none';
     $kelasTombol = 'rounded-lg bg-utama-600 px-4 py-2 text-sm font-semibold text-white hover:bg-utama-700 disabled:opacity-50';
-    $tabs = ['umum' => 'Umum', 'sambutan' => 'Sambutan', 'arah' => 'Visi, Misi, Tujuan', 'program' => 'Program Keahlian'];
+    $tabs = ['umum' => 'Umum', 'sambutan' => 'Sambutan', 'arah' => 'Visi, Misi, Tujuan', 'program' => 'Program Keahlian', 'galeri' => 'Galeri'];
+    $kelasBerkas = 'mt-2 block w-full text-xs text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-utama-50 file:px-2 file:py-1.5 file:font-semibold file:text-utama-700';
 @endphp
 
 <div class="space-y-5">
@@ -379,7 +539,8 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
                 </div>
 
                 <div>
-                    <p class="font-semibold text-slate-800">Foto hero (latar bagian atas)</p>
+                    <p class="font-semibold text-slate-800">Foto hero (cadangan)</p>
+                    <p class="mt-0.5 text-xs text-slate-500">Bagian atas memakai kolase 3 foto pertama dari tab Galeri. Foto ini dipakai sebagai latar bila galeri masih kosong.</p>
                     @php $hero = $this->pratinjau($fotoHero) ?? \App\Models\Pengaturan::urlBerkas(\App\Models\Pengaturan::FOTO_HERO); @endphp
                     @if ($hero)
                         <img src="{{ $hero }}" alt="Pratinjau foto hero" class="mt-2 h-40 w-full max-w-xl rounded-xl object-cover ring-1 ring-slate-200">
@@ -474,7 +635,7 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
                     <span wire:loading.remove wire:target="simpanArah">Simpan</span><span wire:loading wire:target="simpanArah">Menyimpan...</span>
                 </button>
             </form>
-        @else
+        @elseif ($tab === 'program')
             @if ($this->jumlahJurusanTanpaKelompok > 0)
                 <p class="mb-5 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-200">
                     {{ $this->jumlahJurusanTanpaKelompok }} jurusan belum punya kelompok, jadi nama lama dan baru tampil sebagai kartu terpisah.
@@ -490,17 +651,34 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
                 <form wire:submit="simpanProgram" class="space-y-4 text-sm">
                     @foreach ($program as $indeks => $isian)
                         @php $info = $this->infoProgram[$indeks] ?? null; @endphp
-                        <fieldset wire:key="program-{{ md5($isian['kunci']) }}" class="grid gap-4 rounded-xl p-4 ring-1 ring-slate-200 md:grid-cols-[1fr_2fr]">
+                        <fieldset wire:key="program-{{ md5($isian['kunci']) }}" class="grid gap-4 rounded-xl p-4 ring-1 ring-slate-200 md:grid-cols-[9rem_1fr_2fr]">
                             <legend class="px-1 text-xs font-bold text-slate-700">{{ $info['kode'] ?? 'Tanpa kelompok' }} · {{ $info['rombel'] ?? 0 }} rombel aktif</legend>
                             <div>
+                                <p class="text-xs font-medium text-slate-600">Logo</p>
+                                @php $logo = $this->pratinjau($logoProgram[$indeks] ?? null) ?? ($info['logo'] ?? null); @endphp
+                                <div class="mt-1 flex h-28 items-center justify-center rounded-lg bg-white p-2 ring-1 ring-slate-200">
+                                    @if ($logo)
+                                        <img src="{{ $logo }}" alt="Pratinjau logo" class="max-h-full max-w-full object-contain">
+                                    @else
+                                        <span class="text-xs text-slate-400">Belum ada logo</span>
+                                    @endif
+                                </div>
+                                <input type="file" wire:model="logoProgram.{{ $indeks }}" accept="image/png,image/jpeg,image/webp" aria-label="Logo {{ $info['nama_dapodik'] ?? '' }}" class="{{ $kelasBerkas }}">
+                                <span wire:loading wire:target="logoProgram.{{ $indeks }}" class="text-xs text-slate-500">Mengunggah...</span>
+                                @error('logoProgram.'.$indeks) <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                                @if ($info['logo'] ?? null)
+                                    <button type="button" wire:click="hapusLogoProgram({{ $indeks }})" wire:confirm="Hapus logo program keahlian ini?" class="mt-1 text-xs font-semibold text-rose-700 hover:underline">Hapus logo</button>
+                                @endif
+                            </div>
+                            <div>
+                                <p class="text-xs font-medium text-slate-600">Foto sampul <span class="font-normal text-slate-400">(opsional)</span></p>
                                 @php $foto = $this->pratinjau($fotoProgram[$indeks] ?? null) ?? ($info['foto'] ?? null); @endphp
                                 @if ($foto)
-                                    <img src="{{ $foto }}" alt="Pratinjau foto" class="h-28 w-full rounded-lg object-cover ring-1 ring-slate-200">
+                                    <img src="{{ $foto }}" alt="Pratinjau foto" class="mt-1 h-28 w-full rounded-lg object-cover ring-1 ring-slate-200">
                                 @else
-                                    <div class="flex h-28 items-center justify-center rounded-lg bg-slate-100 text-xs text-slate-400">Belum ada foto</div>
+                                    <div class="mt-1 flex h-28 items-center justify-center rounded-lg bg-slate-100 text-xs text-slate-400">Belum ada foto</div>
                                 @endif
-                                <input type="file" wire:model="fotoProgram.{{ $indeks }}" accept="image/png,image/jpeg,image/webp" aria-label="Foto {{ $info['nama_dapodik'] ?? '' }}"
-                                    class="mt-2 block w-full text-xs text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-utama-50 file:px-2 file:py-1.5 file:font-semibold file:text-utama-700">
+                                <input type="file" wire:model="fotoProgram.{{ $indeks }}" accept="image/png,image/jpeg,image/webp" aria-label="Foto {{ $info['nama_dapodik'] ?? '' }}" class="{{ $kelasBerkas }}">
                                 <span wire:loading wire:target="fotoProgram.{{ $indeks }}" class="text-xs text-slate-500">Mengunggah...</span>
                                 @error('fotoProgram.'.$indeks) <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                                 @if ($info['foto'] ?? null)
@@ -522,11 +700,64 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
                             </div>
                         </fieldset>
                     @endforeach
-                    <button type="submit" wire:loading.attr="disabled" wire:target="simpanProgram,fotoProgram" class="{{ $kelasTombol }}">
+                    <p class="text-xs text-slate-500">Logo: JPG/PNG/WebP, maks. 1 MB, minimal 100×100 px, latar transparan atau putih lebih rapi. Foto sampul: maks. 2 MB, minimal 400×200 px.</p>
+                    <button type="submit" wire:loading.attr="disabled" wire:target="simpanProgram,fotoProgram,logoProgram" class="{{ $kelasTombol }}">
                         <span wire:loading.remove wire:target="simpanProgram">Simpan program keahlian</span><span wire:loading wire:target="simpanProgram">Menyimpan...</span>
                     </button>
                 </form>
             @endif
+        @else
+            @php $sisaGaleri = \App\Models\Pengaturan::BATAS_GALERI - count($this->urlGaleri); @endphp
+            <div class="space-y-6 text-sm">
+                <p class="text-slate-500">Foto suasana sekolah. <b class="text-slate-700">3 foto pertama</b> tampil sebagai kolase di bagian atas halaman publik, foto ke-2 menjadi latar sambutan. Maks. {{ \App\Models\Pengaturan::BATAS_GALERI }} foto.</p>
+
+                @if ($sisaGaleri > 0)
+                    <form wire:submit="tambahGaleri" class="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200">
+                        <label for="fotoGaleri" class="font-semibold text-slate-800">Tambah foto <span class="font-normal text-slate-500">(sisa {{ $sisaGaleri }})</span></label>
+                        <input id="fotoGaleri" type="file" multiple wire:model="fotoGaleri" accept="image/png,image/jpeg,image/webp" class="{{ $kelasBerkas }} text-sm">
+                        <p class="mt-1 text-xs text-slate-500">JPG/PNG/WebP, maks. 2 MB per foto, minimal 600×300 px. Boleh pilih beberapa sekaligus. <span wire:loading wire:target="fotoGaleri">Mengunggah...</span></p>
+                        @error('fotoGaleri') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                        @foreach ($errors->get('fotoGaleri.*') as $pesanGalat)
+                            <p class="mt-1 text-xs text-rose-600">{{ $pesanGalat[0] }}</p>
+                        @endforeach
+                        <button type="submit" wire:loading.attr="disabled" wire:target="tambahGaleri,fotoGaleri" class="mt-3 {{ $kelasTombol }}">
+                            <span wire:loading.remove wire:target="tambahGaleri">Tambahkan ke galeri</span><span wire:loading wire:target="tambahGaleri">Menyimpan...</span>
+                        </button>
+                    </form>
+                @else
+                    <p class="rounded-lg bg-amber-50 px-4 py-3 text-amber-800 ring-1 ring-amber-200">Galeri sudah penuh. Hapus foto lama untuk menambah yang baru.</p>
+                @endif
+
+                @if ($this->urlGaleri === [])
+                    <p class="text-slate-500">Belum ada foto di galeri.</p>
+                @else
+                    <form wire:submit="simpanKeteranganGaleri" class="space-y-3">
+                        <ol class="grid gap-3 md:grid-cols-2">
+                            @foreach ($this->urlGaleri as $indeks => $url)
+                                <li wire:key="galeri-{{ md5($url) }}" class="flex gap-3 rounded-xl p-3 ring-1 ring-slate-200">
+                                    <div class="relative shrink-0">
+                                        <img src="{{ $url }}" alt="Foto galeri {{ $indeks + 1 }}" class="h-24 w-36 rounded-lg object-cover">
+                                        <span class="absolute top-1 left-1 rounded bg-black/60 px-1.5 text-xs font-bold text-white">{{ $indeks + 1 }}</span>
+                                    </div>
+                                    <div class="min-w-0 flex-1">
+                                        <label for="keterangan-{{ $indeks }}" class="text-xs font-medium text-slate-600">Keterangan</label>
+                                        <input id="keterangan-{{ $indeks }}" type="text" wire:model="keteranganGaleri.{{ $indeks }}" maxlength="100" class="{{ $kelasInput }}">
+                                        @error('keteranganGaleri.'.$indeks) <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                                        <div class="mt-2 flex items-center gap-3 text-xs font-semibold">
+                                            <button type="button" wire:click="geserGaleri({{ $indeks }}, -1)" wire:loading.attr="disabled" @disabled($loop->first) class="text-slate-600 hover:text-utama-700 disabled:opacity-30" aria-label="Naikkan">↑ Naik</button>
+                                            <button type="button" wire:click="geserGaleri({{ $indeks }}, 1)" wire:loading.attr="disabled" @disabled($loop->last) class="text-slate-600 hover:text-utama-700 disabled:opacity-30" aria-label="Turunkan">↓ Turun</button>
+                                            <button type="button" wire:click="hapusGaleri({{ $indeks }})" wire:confirm="Hapus foto ini dari galeri?" wire:loading.attr="disabled" class="ml-auto text-rose-700 hover:underline">Hapus</button>
+                                        </div>
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ol>
+                        <button type="submit" wire:loading.attr="disabled" wire:target="simpanKeteranganGaleri" class="{{ $kelasTombol }}">
+                            <span wire:loading.remove wire:target="simpanKeteranganGaleri">Simpan keterangan</span><span wire:loading wire:target="simpanKeteranganGaleri">Menyimpan...</span>
+                        </button>
+                    </form>
+                @endif
+            </div>
         @endif
     </div>
 </div>

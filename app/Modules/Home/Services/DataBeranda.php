@@ -53,9 +53,9 @@ class DataBeranda
 
     /**
      * Program keahlian yang punya rombel kelas di semester aktif. Jurusan dengan kelompok yang sama
-     * digabung; jurusan tanpa kelompok tampil sendiri. Nama, deskripsi, dan foto bisa diatur di Profil.
+     * digabung; jurusan tanpa kelompok tampil sendiri. Nama, deskripsi, foto, dan logo bisa diatur di Profil.
      *
-     * @return list<array{kunci: string, kode: ?string, nama: string, nama_dapodik: string, deskripsi: ?string, foto: ?string, rombel: int}>
+     * @return list<array{kunci: string, kode: ?string, nama: string, nama_dapodik: string, deskripsi: ?string, foto: ?string, logo: ?string, rombel: int}>
      */
     public function programKeahlian(): array
     {
@@ -83,6 +83,7 @@ class DataBeranda
                     'nama_dapodik' => $utama->nama,
                     'deskripsi' => filled($atur['deskripsi'] ?? null) ? $atur['deskripsi'] : null,
                     'foto' => filled($atur['foto'] ?? null) ? asset('storage/'.$atur['foto']) : null,
+                    'logo' => filled($atur['logo'] ?? null) ? asset('storage/'.$atur['logo']) : null,
                     'rombel' => (int) $daftar->sum(fn (Jurusan $jurusan): int => (int) $jumlahRombel[$jurusan->jurusan_id]),
                 ];
             })
@@ -94,13 +95,45 @@ class DataBeranda
     /**
      * Isi Profil → Program Keahlian yang tersimpan.
      *
-     * @return array<string, array{nama?: ?string, deskripsi?: ?string, foto?: ?string}>
+     * @return array<string, array{nama?: ?string, deskripsi?: ?string, foto?: ?string, logo?: ?string}>
      */
     public function profilProgramKeahlian(): array
     {
         $json = json_decode((string) Pengaturan::ambil(Pengaturan::PROGRAM_KEAHLIAN), true);
 
         return is_array($json) ? $json : [];
+    }
+
+    /**
+     * Galeri tersimpan (jalur berkas), entri yang rusak dibuang.
+     *
+     * @return list<array{foto: string, keterangan: ?string}>
+     */
+    public function galeriTersimpan(): array
+    {
+        $json = json_decode((string) Pengaturan::ambil(Pengaturan::GALERI), true);
+
+        if (! is_array($json)) {
+            return [];
+        }
+
+        return array_values(array_map(
+            fn (array $item): array => ['foto' => $item['foto'], 'keterangan' => filled($item['keterangan'] ?? null) ? (string) $item['keterangan'] : null],
+            array_filter($json, fn (mixed $item): bool => is_array($item) && is_string($item['foto'] ?? null) && $item['foto'] !== ''),
+        ));
+    }
+
+    /**
+     * Galeri untuk halaman publik, berurutan.
+     *
+     * @return list<array{url: string, keterangan: ?string}>
+     */
+    public function galeri(): array
+    {
+        return array_map(
+            fn (array $item): array => ['url' => asset('storage/'.$item['foto']), 'keterangan' => $item['keterangan']],
+            $this->galeriTersimpan(),
+        );
     }
 
     /**

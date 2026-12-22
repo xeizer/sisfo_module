@@ -208,4 +208,148 @@ class ProfilSekolahTest extends TestCase
             ->assertSee('Membuat aplikasi dan gim.')
             ->assertDontSee('Jurusan Palsu');
     }
+
+    private function buatProgram(string $kelompok = 'PPLG'): void
+    {
+        $semester = Semester::factory()->aktif()->create();
+        $jurusan = Jurusan::factory()->create(['kelompok' => $kelompok]);
+        Rombel::factory()->create(['semester_id' => $semester->semester_id, 'jurusan_id' => $jurusan->jurusan_id]);
+    }
+
+    public function test_logo_program_keahlian_diunggah_diganti_dan_dihapus(): void
+    {
+        Storage::fake('public');
+        $this->buatProgram();
+
+        $komponen = Livewire::actingAs($this->admin())
+            ->test('admin::profil-sekolah', ['tab' => 'program'])
+            ->set('logoProgram.0', UploadedFile::fake()->image('logo-pplg.png', 300, 300))
+            ->call('simpanProgram')
+            ->assertHasNoErrors();
+        $logoLama = json_decode(Pengaturan::ambil(Pengaturan::PROGRAM_KEAHLIAN), true)['PPLG']['logo'];
+
+        $this->assertStringStartsWith('profil/', $logoLama);
+        Storage::disk('public')->assertExists($logoLama);
+
+        $komponen->set('logoProgram.0', UploadedFile::fake()->image('logo-baru.webp', 200, 200))
+            ->call('simpanProgram')
+            ->assertHasNoErrors();
+        $logoBaru = json_decode(Pengaturan::ambil(Pengaturan::PROGRAM_KEAHLIAN), true)['PPLG']['logo'];
+
+        Storage::disk('public')->assertMissing($logoLama);
+        Storage::disk('public')->assertExists($logoBaru);
+
+        $komponen->call('hapusLogoProgram', 0)->assertSee('Logo program keahlian dihapus.');
+
+        Storage::disk('public')->assertMissing($logoBaru);
+        $this->assertNull(json_decode(Pengaturan::ambil(Pengaturan::PROGRAM_KEAHLIAN), true)['PPLG']['logo']);
+    }
+
+    public function test_logo_yang_tidak_sah_ditolak(): void
+    {
+        Storage::fake('public');
+        $this->buatProgram();
+
+        foreach ([
+            UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"></svg>'),
+            UploadedFile::fake()->image('besar.png', 400, 400)->size(1500),
+            UploadedFile::fake()->image('kecil.png', 60, 60),
+        ] as $berkas) {
+            Livewire::actingAs($this->admin())
+                ->test('admin::profil-sekolah', ['tab' => 'program'])
+                ->set('logoProgram.0', $berkas)
+                ->call('simpanProgram')
+                ->assertHasErrors('logoProgram.0');
+        }
+
+        $this->assertSame([], Storage::disk('public')->allFiles('profil'));
+    }
+
+    public function test_galeri_tambah_keterangan_geser_dan_hapus(): void
+    {
+        Storage::fake('public');
+
+        $komponen = Livewire::actingAs($this->admin())
+            ->test('admin::profil-sekolah', ['tab' => 'galeri'])
+            ->assertSee('Belum ada foto di galeri.')
+            ->set('fotoGaleri', [
+                UploadedFile::fake()->image('a.jpg', 680, 510),
+                UploadedFile::fake()->image('b.webp', 680, 382),
+                UploadedFile::fake()->image('c.png', 800, 600),
+            ])
+            ->call('tambahGaleri')
+            ->assertHasNoErrors()
+            ->assertSee('Foto galeri ditambahkan.');
+
+        $galeri = fn (): array => json_decode((string) Pengaturan::ambil(Pengaturan::GALERI), true) ?? [];
+        [$a, $b, $c] = array_column($galeri(), 'foto');
+
+        foreach ([$a, $b, $c] as $jalur) {
+            $this->assertStringStartsWith('profil/', $jalur);
+            Storage::disk('public')->assertExists($jalur);
+        }
+
+        $komponen->set('keteranganGaleri.0', 'Gerbang depan')
+            ->set('keteranganGaleri.2', '  Upacara  ')
+            ->call('simpanKeteranganGaleri')
+            ->assertHasNoErrors();
+
+        $this->assertSame(['Gerbang depan', null, 'Upacara'], array_column($galeri(), 'keterangan'));
+
+        $komponen->call('geserGaleri', 2, -1);
+        $this->assertSame([$a, $c, $b], array_column($galeri(), 'foto'));
+        $komponen->assertSet('keteranganGaleri', ['Gerbang depan', 'Upacara', '']);
+
+        $komponen->call('geserGaleri', 0, -1)->call('geserGaleri', 2, 1);
+        $this->assertSame([$a, $c, $b], array_column($galeri(), 'foto'));
+
+        $komponen->call('hapusGaleri', 0)->assertSee('Foto galeri dihapus.');
+
+        Storage::disk('public')->assertMissing($a);
+        $this->assertSame([$c, $b], array_column($galeri(), 'foto'));
+        $komponen->assertSet('keteranganGaleri', ['Upacara', '']);
+
+        $komponen->call('hapusGaleri', 99);
+        $this->assertCount(2, $galeri());
+    }
+
+    public function test_galeri_dibatasi_dan_foto_tidak_sah_ditolak(): void
+    {
+        Storage::fake('public');
+        Pengaturan::simpan([Pengaturan::GALERI => json_encode(array_map(
+            fn (int $nomor): array => ['foto' => 'profil/lama-'.$nomor.'.jpg', 'keterangan' => null],
+            range(1, Pengaturan::BATAS_GALERI - 1),
+        ))]);
+
+        Livewire::actingAs($this->admin())
+            ->test('admin::profil-sekolah', ['tab' => 'galeri'])
+            ->set('fotoGaleri', [UploadedFile::fake()->image('a.jpg', 800, 600), UploadedFile::fake()->image('b.jpg', 800, 600)])
+            ->call('tambahGaleri')
+            ->assertHasErrors('fotoGaleri')
+            ->set('fotoGaleri', [])
+            ->set('fotoGaleri', [UploadedFile::fake()->createWithContent('x.svg', '<svg xmlns="http://www.w3.org/2000/svg"></svg>')])
+            ->call('tambahGaleri')
+            ->assertHasErrors('fotoGaleri.0')
+            ->set('fotoGaleri', [])
+            ->set('fotoGaleri', [UploadedFile::fake()->image('kecil.jpg', 400, 200)])
+            ->call('tambahGaleri')
+            ->assertHasErrors('fotoGaleri.0')
+            ->set('fotoGaleri', [])
+            ->set('fotoGaleri', [UploadedFile::fake()->image('pas.jpg', 800, 600)])
+            ->call('tambahGaleri')
+            ->assertHasNoErrors()
+            ->assertSee('Galeri sudah penuh.');
+
+        $this->assertCount(Pengaturan::BATAS_GALERI, json_decode(Pengaturan::ambil(Pengaturan::GALERI), true));
+        $this->assertCount(1, Storage::disk('public')->allFiles('profil'));
+    }
+
+    public function test_tanpa_izin_tidak_bisa_mengubah_galeri(): void
+    {
+        Role::findOrCreate('hanya-admin', 'web')->givePermissionTo(IzinAdmin::AksesAdmin->value);
+
+        Livewire::actingAs(User::factory()->create()->assignRole('hanya-admin'))
+            ->test('admin::profil-sekolah', ['tab' => 'galeri'])
+            ->assertForbidden();
+    }
 }

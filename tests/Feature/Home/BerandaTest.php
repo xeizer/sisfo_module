@@ -139,4 +139,84 @@ class BerandaTest extends TestCase
             ->assertSee('Operator Sekolah')
             ->assertSee(route('saya.profil'), false);
     }
+
+    /**
+     * @param  list<string|null>  $keterangan
+     */
+    private function isiGaleri(array $keterangan): void
+    {
+        Pengaturan::simpan([Pengaturan::GALERI => json_encode(array_map(
+            fn (?string $teks, int $nomor): array => ['foto' => 'profil/galeri-'.$nomor.'.jpg', 'keterangan' => $teks],
+            $keterangan,
+            array_keys($keterangan),
+        ))]);
+    }
+
+    public function test_kolase_hero_memakai_tiga_foto_galeri_pertama(): void
+    {
+        $this->isiGaleri(['Gerbang <b>depan</b>', 'Lapangan', 'Upacara', 'Kantin']);
+        Pengaturan::simpan([Pengaturan::FOTO_HERO => 'profil/hero.jpg', Pengaturan::SAMBUTAN => 'Halo.']);
+
+        $respons = $this->get($this->urlBeranda())->assertOk();
+        $html = $respons->getContent();
+        $awalIsi = strpos($html, '<main');
+        $hero = substr($html, $awalIsi, strpos($html, 'aria-label="Sekolah dalam angka"') - $awalIsi);
+
+        foreach ([0, 1, 2] as $nomor) {
+            $this->assertStringContainsString('storage/profil/galeri-'.$nomor.'.jpg', $hero);
+        }
+        $this->assertStringNotContainsString('galeri-3.jpg', $hero);
+        $this->assertStringNotContainsString('storage/profil/hero.jpg', $hero);
+
+        $respons->assertSee('id="galeri"', false)
+            ->assertSee('href="#galeri"', false)
+            ->assertSee('storage/profil/galeri-3.jpg', false)
+            ->assertSee('Gerbang &lt;b&gt;depan&lt;/b&gt;', false)
+            ->assertDontSee('Gerbang <b>depan</b>', false)
+            ->assertSee('property="og:image" content="'.asset('storage/profil/hero.jpg').'"', false);
+
+        // Latar sambutan memakai foto galeri ke-2.
+        $sambutan = substr($html, strpos($html, 'id="profil"'), 600);
+        $this->assertStringContainsString('storage/profil/galeri-1.jpg', $sambutan);
+    }
+
+    public function test_tanpa_galeri_foto_hero_jadi_cadangan_dan_galeri_disembunyikan(): void
+    {
+        Pengaturan::simpan([Pengaturan::FOTO_HERO => 'profil/hero.jpg']);
+
+        $this->get($this->urlBeranda())
+            ->assertOk()
+            ->assertSee('storage/profil/hero.jpg', false)
+            ->assertDontSee('id="galeri"', false)
+            ->assertDontSee('href="#galeri"', false)
+            ->assertDontSee('pratinjau-galeri', false);
+    }
+
+    public function test_og_image_memakai_foto_galeri_bila_foto_hero_kosong(): void
+    {
+        $this->isiGaleri([null]);
+
+        $this->get($this->urlBeranda())
+            ->assertSee('property="og:image" content="'.asset('storage/profil/galeri-0.jpg').'"', false)
+            ->assertSee('alt="Foto galeri 1"', false);
+    }
+
+    public function test_logo_program_tampil_di_pita_dan_kartu(): void
+    {
+        $semester = Semester::factory()->aktif()->create();
+        $dkv = Jurusan::factory()->create(['nama' => 'Desain Komunikasi Visual', 'kelompok' => 'DKV']);
+        $to = Jurusan::factory()->create(['nama' => 'Teknik Sepeda Motor', 'kelompok' => 'TO']);
+        Rombel::factory()->create(['semester_id' => $semester->semester_id, 'jurusan_id' => $dkv->jurusan_id]);
+        Rombel::factory()->create(['semester_id' => $semester->semester_id, 'jurusan_id' => $to->jurusan_id]);
+
+        $this->get($this->urlBeranda())->assertDontSee('alt="Logo DKV"', false);
+
+        Pengaturan::simpan([Pengaturan::PROGRAM_KEAHLIAN => json_encode(['DKV' => ['logo' => 'profil/logo-dkv.png']])]);
+
+        $html = $this->get($this->urlBeranda())->assertOk()->getContent();
+
+        $this->assertSame(2, substr_count($html, 'storage/profil/logo-dkv.png'));
+        $this->assertStringContainsString('alt="Logo DKV"', $html);
+        $this->assertStringNotContainsString('alt="Logo TO"', $html);
+    }
 }

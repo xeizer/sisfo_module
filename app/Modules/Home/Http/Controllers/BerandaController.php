@@ -30,6 +30,7 @@ class BerandaController extends Controller
             'tujuan' => $data->baris(Pengaturan::ambil(Pengaturan::TUJUAN)),
             'fotoHero' => Pengaturan::urlBerkas(Pengaturan::FOTO_HERO),
             'fotoKepsek' => Pengaturan::urlBerkas(Pengaturan::FOTO_KEPSEK),
+            'galeri' => $data->galeri(),
         ]);
     }
 }

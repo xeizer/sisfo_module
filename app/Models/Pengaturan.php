@@ -40,8 +40,13 @@ class Pengaturan extends Model
 
     public const string TUJUAN = 'profil.tujuan';
 
-    /** JSON: kunci program keahlian => {nama, deskripsi, foto}. */
+    /** JSON: kunci program keahlian => {nama, deskripsi, foto, logo}. */
     public const string PROGRAM_KEAHLIAN = 'profil.program_keahlian';
+
+    /** JSON daftar foto galeri: [{foto, keterangan}], urutan = urutan tampil. */
+    public const string GALERI = 'profil.galeri';
+
+    public const int BATAS_GALERI = 12;
 
     /** Tautan media sosial yang didukung: kunci pengaturan => label. */
     public const array MEDIA_SOSIAL = [
