@@ -213,17 +213,74 @@ class DataBeranda
     }
 
     /**
-     * Tautan Google Maps dari koordinat Dapodik.
+     * Tautan Google Maps: isian Lokasi peta di Profil, atau koordinat Dapodik.
      */
     public function tautanPeta(): ?string
     {
+        $isian = (string) Pengaturan::ambil(Pengaturan::PETA);
+
+        if ($isian !== '' && ($url = $this->urlLokasiPeta($isian)) !== null) {
+            return $url;
+        }
+
         $sekolah = $this->sekolah();
 
-        if (! $sekolah || blank($sekolah->lintang) || blank($sekolah->bujur) || ((float) $sekolah->lintang === 0.0 && (float) $sekolah->bujur === 0.0)) {
+        return $sekolah ? $this->urlKoordinat((string) $sekolah->lintang, (string) $sekolah->bujur) : null;
+    }
+
+    /**
+     * Ubah isian Lokasi peta menjadi URL. Diterima: link Google Maps (https, domain diizinkan)
+     * atau koordinat "lintang, bujur". Selain itu null. Dipakai juga untuk validasi di Admin.
+     */
+    public function urlLokasiPeta(string $isian): ?string
+    {
+        $isian = trim($isian);
+
+        if (preg_match('/^(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)$/', $isian, $cocok)) {
+            return $this->urlKoordinat($cocok[1], $cocok[2]);
+        }
+
+        if (strlen($isian) > 500 || ! filter_var($isian, FILTER_VALIDATE_URL)) {
             return null;
         }
 
-        return 'https://www.google.com/maps?q='.((float) $sekolah->lintang).','.((float) $sekolah->bujur);
+        $bagian = parse_url($isian);
+
+        if (($bagian['scheme'] ?? '') !== 'https' || isset($bagian['port']) || isset($bagian['user']) || isset($bagian['pass'])) {
+            return null;
+        }
+
+        $host = strtolower($bagian['host'] ?? '');
+        $jalur = $bagian['path'] ?? '';
+        $jalurMaps = $jalur === '/maps' || str_starts_with($jalur, '/maps/');
+
+        $diizinkan = match (true) {
+            in_array($host, ['maps.app.goo.gl', 'maps.google.com', 'maps.google.co.id'], true) => true,
+            $host === 'goo.gl' => $jalurMaps,
+            in_array($host, ['google.com', 'www.google.com', 'google.co.id', 'www.google.co.id'], true) => $jalurMaps,
+            default => false,
+        };
+
+        return $diizinkan ? $isian : null;
+    }
+
+    /**
+     * URL pencarian Google Maps dari koordinat; null bila kosong, 0,0, atau di luar batas.
+     */
+    private function urlKoordinat(string $lintang, string $bujur): ?string
+    {
+        if (! is_numeric($lintang) || ! is_numeric($bujur)) {
+            return null;
+        }
+
+        $lintang = (float) $lintang;
+        $bujur = (float) $bujur;
+
+        if (abs($lintang) > 90 || abs($bujur) > 180 || ($lintang === 0.0 && $bujur === 0.0)) {
+            return null;
+        }
+
+        return 'https://www.google.com/maps?q='.$lintang.','.$bujur;
     }
 
     /**

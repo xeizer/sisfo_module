@@ -37,6 +37,9 @@ class Pengaturan extends Model
 
     public const string EMAIL = 'profil.email';
 
+    /** Lokasi peta: link Google Maps atau koordinat "lintang, bujur"; kosong = koordinat Dapodik. */
+    public const string PETA = 'profil.peta';
+
     public const string FOTO_HERO = 'profil.foto_hero';
 
     public const string SAMBUTAN = 'profil.sambutan';

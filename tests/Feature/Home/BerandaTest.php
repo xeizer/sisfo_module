@@ -297,4 +297,28 @@ class BerandaTest extends TestCase
 
         $this->get($this->urlBeranda())->assertOk()->assertDontSee('wa.me', false);
     }
+
+    public function test_tombol_peta_memakai_lokasi_peta_lalu_koordinat_dapodik(): void
+    {
+        $this->get($this->urlBeranda())->assertOk()->assertDontSee('Buka di Google Maps');
+
+        $this->buatSekolah();
+        $this->get($this->urlBeranda())
+            ->assertSee('href="https://www.google.com/maps?q=-0.0263,109.3425"', false);
+
+        Pengaturan::simpan([Pengaturan::PETA => 'https://maps.app.goo.gl/AbCd1234XyZ']);
+        $this->get($this->urlBeranda())
+            ->assertSee('href="https://maps.app.goo.gl/AbCd1234XyZ"', false)
+            ->assertDontSee('maps?q=-0.0263', false);
+
+        Pengaturan::simpan([Pengaturan::PETA => '-0.048645, 109.3735017']);
+        $this->get($this->urlBeranda())
+            ->assertSee('href="https://www.google.com/maps?q=-0.048645,109.3735017"', false);
+
+        // Nilai tersimpan yang tidak sah (mis. diubah langsung di database) diabaikan.
+        Pengaturan::simpan([Pengaturan::PETA => 'javascript:alert(1)']);
+        $this->get($this->urlBeranda())
+            ->assertDontSee('javascript:alert(1)', false)
+            ->assertSee('href="https://www.google.com/maps?q=-0.0263,109.3425"', false);
+    }
 }

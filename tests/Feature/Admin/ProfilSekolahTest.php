@@ -398,4 +398,56 @@ class ProfilSekolahTest extends TestCase
 
         $this->assertNull(Pengaturan::ambil(Pengaturan::WHATSAPP));
     }
+
+    public function test_lokasi_peta_menerima_link_google_maps_dan_koordinat(): void
+    {
+        foreach ([
+            'https://maps.app.goo.gl/AbCd1234XyZ',
+            'https://www.google.com/maps/place/SMK+Negeri+7+Pontianak/@-0.04,109.37,17z',
+            'https://goo.gl/maps/AbCd1234',
+            '-0.048645, 109.3735017',
+        ] as $nilai) {
+            Livewire::actingAs($this->admin())
+                ->test('admin::profil-sekolah')
+                ->set('lokasiPeta', $nilai)
+                ->call('simpanUmum')
+                ->assertHasNoErrors();
+
+            $this->assertSame($nilai, Pengaturan::ambil(Pengaturan::PETA));
+        }
+
+        Livewire::actingAs($this->admin())
+            ->test('admin::profil-sekolah')
+            ->set('lokasiPeta', '')
+            ->call('simpanUmum')
+            ->assertHasNoErrors();
+
+        $this->assertNull(Pengaturan::ambil(Pengaturan::PETA));
+    }
+
+    public function test_lokasi_peta_yang_tidak_sah_ditolak(): void
+    {
+        foreach ([
+            'http://maps.app.goo.gl/AbCd1234',
+            'https://evil.com/maps',
+            'https://google.com.evil.com/maps',
+            'https://www.google.com/search?q=smkn7',
+            'https://goo.gl/AbCd1234',
+            'https://user:rahasia@www.google.com/maps',
+            'https://www.google.com:8443/maps',
+            'javascript:alert(1)',
+            '-95.1, 109.37',
+            '-0.04, 190',
+            '0, 0',
+            'Jl. Tanjung Raya 2',
+        ] as $nilai) {
+            Livewire::actingAs($this->admin())
+                ->test('admin::profil-sekolah')
+                ->set('lokasiPeta', $nilai)
+                ->call('simpanUmum')
+                ->assertHasErrors('lokasiPeta');
+        }
+
+        $this->assertNull(Pengaturan::ambil(Pengaturan::PETA));
+    }
 }

@@ -44,6 +44,8 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
 
     public string $emailTampilan = '';
 
+    public string $lokasiPeta = '';
+
     /** @var array<string, string> nama media (instagram, ...) => url; tanpa titik agar tidak dianggap jalur bertingkat */
     public array $mediaSosial = [];
 
@@ -90,6 +92,7 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
         $this->whatsapp = (string) Pengaturan::ambil(Pengaturan::WHATSAPP);
         $this->labelWhatsapp = (string) Pengaturan::ambil(Pengaturan::LABEL_WHATSAPP);
         $this->emailTampilan = (string) Pengaturan::ambil(Pengaturan::EMAIL);
+        $this->lokasiPeta = (string) Pengaturan::ambil(Pengaturan::PETA);
         $this->sambutan = (string) Pengaturan::ambil(Pengaturan::SAMBUTAN);
         $this->visi = (string) Pengaturan::ambil(Pengaturan::VISI);
         $this->misi = (string) Pengaturan::ambil(Pengaturan::MISI);
@@ -130,6 +133,15 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
         return app(DataBeranda::class)->sekolah();
     }
 
+    /**
+     * Tautan peta yang sedang dipakai halaman publik (isian atau koordinat Dapodik).
+     */
+    #[Computed]
+    public function tautanPeta(): ?string
+    {
+        return app(DataBeranda::class)->tautanPeta();
+    }
+
     #[Computed]
     public function jumlahJurusanTanpaKelompok(): int
     {
@@ -147,6 +159,11 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
             'whatsapp' => $this->aturanNomor(),
             'labelWhatsapp' => ['nullable', 'string', 'max:40'],
             'emailTampilan' => ['nullable', 'string', 'email', 'max:100'],
+            'lokasiPeta' => ['nullable', 'string', 'max:500', function (string $atribut, mixed $nilai, Closure $gagal): void {
+                if (app(DataBeranda::class)->urlLokasiPeta((string) $nilai) === null) {
+                    $gagal('Isi dengan link Google Maps (Bagikan → Salin link) atau koordinat, misalnya -0.048645, 109.3735017.');
+                }
+            }],
             'mediaSosial.*' => ['nullable', 'string', 'max:255', 'url:https', 'starts_with:https://'],
             'fotoHero' => ['nullable', 'file', 'mimes:'.implode(',', self::JENIS_FOTO), 'max:2048', 'dimensions:min_width=800,min_height=400'],
         ], [
@@ -161,6 +178,7 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
             'whatsapp' => 'nomor WhatsApp',
             'labelWhatsapp' => 'label WhatsApp',
             'emailTampilan' => 'email tampilan',
+            'lokasiPeta' => 'lokasi peta',
             'mediaSosial.*' => 'tautan',
             'fotoHero' => 'foto hero',
         ]);
@@ -172,6 +190,7 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
             Pengaturan::WHATSAPP => $this->rapikan($this->whatsapp),
             Pengaturan::LABEL_WHATSAPP => $this->rapikan($this->labelWhatsapp),
             Pengaturan::EMAIL => $this->rapikan($this->emailTampilan),
+            Pengaturan::PETA => $this->rapikan($this->lokasiPeta),
         ];
 
         foreach (array_keys(Pengaturan::MEDIA_SOSIAL) as $kunci) {
@@ -185,6 +204,7 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
         Pengaturan::simpan($nilai);
 
         $this->reset('fotoHero');
+        unset($this->tautanPeta);
         $this->pesan = 'Bagian umum disimpan.';
     }
 
@@ -639,6 +659,22 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
                             <label for="labelWhatsapp" class="text-xs font-medium text-slate-600">Label WhatsApp <span class="font-normal text-slate-400">(opsional)</span></label>
                             <input id="labelWhatsapp" type="text" wire:model="labelWhatsapp" maxlength="40" placeholder="Misalnya: Humas, Info SPMB" class="{{ $kelasInput }}">
                             @error('labelWhatsapp') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label for="lokasiPeta" class="text-xs font-medium text-slate-600">Lokasi peta <span class="font-normal text-slate-400">(opsional)</span></label>
+                            <input id="lokasiPeta" type="text" wire:model="lokasiPeta" maxlength="500" placeholder="https://maps.app.goo.gl/… atau -0.048645, 109.3735017" class="{{ $kelasInput }}">
+                            @php
+                                $koordinatDapodik = $this->sekolahDapodik && is_numeric($this->sekolahDapodik->lintang) && is_numeric($this->sekolahDapodik->bujur)
+                                    ? ' ('.(float) $this->sekolahDapodik->lintang.', '.(float) $this->sekolahDapodik->bujur.')'
+                                    : '';
+                            @endphp
+                            <p class="mt-1 text-xs text-slate-500">
+                                Buka Google Maps → cari sekolah → <b>Bagikan</b> → <b>Salin link</b>, lalu tempel di sini. Boleh juga koordinat "lintang, bujur". Kosongkan untuk memakai koordinat Dapodik{{ $koordinatDapodik }}.
+                                @if ($this->tautanPeta)
+                                    <a href="{{ $this->tautanPeta }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-utama-700 hover:underline">Coba buka ↗</a>
+                                @endif
+                            </p>
+                            @error('lokasiPeta') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                         </div>
                     </div>
                 </fieldset>
