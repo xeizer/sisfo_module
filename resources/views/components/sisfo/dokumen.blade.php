@@ -2,6 +2,7 @@
     Kerangka HTML bersama untuk semua layout modul.
     Pemakaian: <x-sisfo.dokumen :title="$title ?? null" class="..."> isi body </x-sisfo.dokumen>
     Halaman tanpa komponen Livewire boleh memakai :livewire="false" agar skripnya tidak dimuat.
+    Halaman ber-Livewire otomatis mendapat <x-sisfo.toast /> (konfirmasi singkat lewat event "toast").
     judulPenuh mengganti seluruh <title>; slot "kepala" menambah tag di <head> (mis. meta SEO).
 --}}
 @props(['title' => null, 'livewire' => true, 'judulPenuh' => null])
@@ -46,6 +47,7 @@
         {{ $slot }}
 
         @if ($livewire)
+            <x-sisfo.toast />
             @livewireScripts
         @endif
     </body>

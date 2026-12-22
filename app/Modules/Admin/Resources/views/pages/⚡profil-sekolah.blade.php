@@ -410,6 +410,7 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
         [$keterangan[$indeks], $keterangan[$tujuan]] = [$keterangan[$tujuan], $keterangan[$indeks]];
         $this->keteranganGaleri = $keterangan;
         $this->pesan = null;
+        $this->dispatch('toast', pesan: 'Urutan galeri diubah.');
     }
 
     public function hapusGaleri(int $indeks, DataBeranda $data): void

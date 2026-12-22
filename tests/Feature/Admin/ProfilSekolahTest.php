@@ -38,7 +38,7 @@ class ProfilSekolahTest extends TestCase
 
         $this->actingAs(User::factory()->create())->get($url)->assertForbidden();
         $this->actingAs($hanyaAksesAdmin)->get($url)->assertForbidden();
-        $this->actingAs($this->admin())->get($url)->assertOk()->assertSee('Profil Sekolah');
+        $this->actingAs($this->admin())->get($url)->assertOk()->assertSee('Profil Sekolah')->assertSee('data-toast', false);
         $this->actingAs(User::factory()->superAdmin()->create())->get($url)->assertOk();
 
         $this->actingAs($hanyaAksesAdmin)->get(route('admin.beranda'))->assertDontSee($url, false);
@@ -296,11 +296,12 @@ class ProfilSekolahTest extends TestCase
 
         $this->assertSame(['Gerbang depan', null, 'Upacara'], array_column($galeri(), 'keterangan'));
 
-        $komponen->call('geserGaleri', 2, -1);
+        $komponen->call('geserGaleri', 2, -1)->assertDispatched('toast', pesan: 'Urutan galeri diubah.');
         $this->assertSame([$a, $c, $b], array_column($galeri(), 'foto'));
         $komponen->assertSet('keteranganGaleri', ['Gerbang depan', 'Upacara', '']);
 
-        $komponen->call('geserGaleri', 0, -1)->call('geserGaleri', 2, 1);
+        $komponen->call('geserGaleri', 0, -1)->assertNotDispatched('toast')
+            ->call('geserGaleri', 2, 1)->assertNotDispatched('toast');
         $this->assertSame([$a, $c, $b], array_column($galeri(), 'foto'));
 
         $komponen->call('hapusGaleri', 0)->assertSee('Foto galeri dihapus.');

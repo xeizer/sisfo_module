@@ -80,7 +80,8 @@ class BerandaTest extends TestCase
             ->assertDontSee('id="jurusan"', false)
             ->assertDontSee('id="kontak"', false)
             ->assertDontSee('href="#jurusan"', false)
-            ->assertSee('id="layanan"', false);
+            ->assertSee('id="layanan"', false)
+            ->assertDontSee('data-toast', false);
     }
 
     public function test_isi_profil_tampil_dan_teks_di_escape(): void
