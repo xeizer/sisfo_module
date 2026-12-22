@@ -1,19 +1,22 @@
 {{--
     Layout modul Home (halaman publik): header lengket, isi, dan footer. Tanpa Livewire/Alpine.
     Variabel: $judul (title penuh), $deskripsi (meta), $gambar (URL og:image), $menu (hanya bagian yang tampil), $mediaSosial, $sekolah, $tautanWhatsapp, $labelWhatsapp.
+    Opsional: $kanonik (URL kanonik, bawaan beranda), $tipeOg ('website'/'article'), $pita (pengumuman penting untuk pita kuning).
 --}}
 @php
     $namaSekolah = \App\Models\Pengaturan::ambil(\App\Models\Pengaturan::NAMA_SEKOLAH);
+    $kanonik ??= route('home');
+    $pita ??= null;
 @endphp
 <x-sisfo.dokumen :judul-penuh="$judul" :livewire="false" class="bg-slate-50 font-sans">
     <x-slot:kepala>
         <meta name="description" content="{{ $deskripsi }}">
-        <link rel="canonical" href="{{ route('home') }}">
-        <meta property="og:type" content="website">
+        <link rel="canonical" href="{{ $kanonik }}">
+        <meta property="og:type" content="{{ $tipeOg ?? 'website' }}">
         <meta property="og:site_name" content="{{ $namaSekolah }}">
         <meta property="og:title" content="{{ $judul }}">
         <meta property="og:description" content="{{ $deskripsi }}">
-        <meta property="og:url" content="{{ route('home') }}">
+        <meta property="og:url" content="{{ $kanonik }}">
         <meta property="og:image" content="{{ $gambar }}">
         <meta name="twitter:card" content="summary_large_image">
         <link rel="icon" href="{{ \App\Models\Pengaturan::urlLogo() }}">
@@ -28,6 +31,16 @@
 
     <a href="#isi" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow">Lewati ke isi</a>
 
+    @if ($pita)
+        <div class="bg-amber-400 text-amber-950">
+            <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2 text-sm">
+                <span class="shrink-0 rounded-full bg-amber-950 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-300">Penting</span>
+                <a href="{{ route('home.pengumuman.show', $pita->slug) }}" class="truncate font-semibold hover:underline">{{ $pita->judul }}</a>
+                <a href="{{ route('home.pengumuman') }}" class="ml-auto hidden shrink-0 text-xs font-semibold underline sm:inline">Semua pengumuman →</a>
+            </div>
+        </div>
+    @endif
+
     <header class="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur">
         <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
             <a href="{{ route('home') }}" class="flex min-w-0 items-center gap-3">
@@ -35,7 +48,7 @@
                 <span class="truncate text-base font-extrabold tracking-tight text-slate-900">{{ $namaSekolah }}</span>
             </a>
 
-            <nav class="hidden items-center gap-1 text-sm font-semibold text-slate-600 md:flex" aria-label="Menu utama">
+            <nav class="hidden items-center gap-1 text-sm font-semibold text-slate-600 lg:flex" aria-label="Menu utama">
                 @foreach ($menu as $item)
                     <a href="{{ $item['href'] }}" class="rounded-lg px-3 py-2 hover:bg-slate-100 hover:text-slate-900">{{ $item['label'] }}</a>
                 @endforeach
@@ -47,7 +60,7 @@
             </nav>
 
             {{-- Menu HP: <details> bawaan browser, tanpa JavaScript --}}
-            <details class="group relative md:hidden">
+            <details class="group relative lg:hidden">
                 <summary class="list-none rounded-lg p-2 text-slate-700 hover:bg-slate-100 [&::-webkit-details-marker]:hidden" aria-label="Buka menu">
                     <svg class="size-6 group-open:hidden" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
                     <svg class="hidden size-6 group-open:block" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>

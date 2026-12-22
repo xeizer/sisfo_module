@@ -21,6 +21,8 @@
         ]],
         ['label' => 'Informasi Sekolah', 'menu' => [
             ['label' => 'Profil Sekolah', 'ikon' => 'rectangle-stack', 'route' => 'admin.profil-sekolah', 'izin' => \App\Modules\Admin\Enums\IzinAdmin::KelolaProfil->value],
+            ['label' => 'Berita', 'ikon' => 'newspaper', 'route' => 'admin.berita', 'izin' => \App\Modules\Admin\Enums\IzinAdmin::KelolaBerita->value],
+            ['label' => 'Pengumuman', 'ikon' => 'megaphone', 'route' => 'admin.pengumuman', 'izin' => \App\Modules\Admin\Enums\IzinAdmin::KelolaPengumuman->value],
         ]],
         ['label' => 'Sistem', 'menu' => [
             ['label' => 'Pengaturan', 'ikon' => 'adjustments-horizontal', 'route' => 'admin.pengaturan', 'izin' => \App\Modules\Admin\Enums\IzinAdmin::KelolaPengaturan->value],
@@ -48,7 +50,7 @@
     $remah = ['Admin'];
     foreach ($kelompokMenu as $kelompok) {
         foreach ($kelompok['menu'] as $item) {
-            if (isset($item['route']) && request()->routeIs($item['route'])) {
+            if (isset($item['route']) && request()->routeIs($item['route'], $item['route'].'.*')) {
                 $remah[] = $item['label'];
             }
             foreach ($item['anak'] ?? [] as $anak) {

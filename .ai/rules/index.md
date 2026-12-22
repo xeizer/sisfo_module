@@ -5,3 +5,4 @@ Before planning or editing, check every row for a glob matching the file's path 
 | Applies to | Rule file |
 | --- | --- |
 | app/Modules/**/*.blade.php | .ai/rules/modules.md |
+| app/Modules/**, database/factories/**, tests/** | .ai/rules/lintas-modul.md |

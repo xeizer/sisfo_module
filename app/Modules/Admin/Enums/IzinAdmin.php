@@ -19,6 +19,8 @@ enum IzinAdmin: string
     case KelolaMaster = 'admin.master.kelola';
     case KelolaHakAkses = 'admin.hak-akses.kelola';
     case KelolaProfil = 'admin.profil.kelola';
+    case KelolaBerita = 'admin.berita.kelola';
+    case KelolaPengumuman = 'admin.pengumuman.kelola';
 
     public function label(): string
     {
@@ -33,6 +35,8 @@ enum IzinAdmin: string
             self::KelolaMaster => 'Kelola Data Master',
             self::KelolaHakAkses => 'Kelola hak akses',
             self::KelolaProfil => 'Kelola profil sekolah',
+            self::KelolaBerita => 'Kelola berita',
+            self::KelolaPengumuman => 'Kelola pengumuman',
         };
     }
 
@@ -49,6 +53,8 @@ enum IzinAdmin: string
             self::KelolaMaster => 'Mengubah gelar GTK dan kelompok jurusan.',
             self::KelolaHakAkses => 'Membuat role, mengatur izin, dan anggota role. Pemegangnya bisa memberi dirinya izin apa saja.',
             self::KelolaProfil => 'Mengubah isi halaman publik sekolah: tagline, sambutan, visi misi, program keahlian, foto, media sosial.',
+            self::KelolaBerita => 'Menulis, menerbitkan, mengubah, dan menghapus berita di halaman publik.',
+            self::KelolaPengumuman => 'Menulis, menerbitkan, mengubah, dan menghapus pengumuman di halaman publik, termasuk lampirannya.',
         };
     }
 

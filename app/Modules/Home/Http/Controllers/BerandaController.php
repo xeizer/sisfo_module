@@ -36,6 +36,9 @@ class BerandaController extends Controller
             'whatsapp' => Pengaturan::ambil(Pengaturan::WHATSAPP),
             'labelWhatsapp' => Pengaturan::ambil(Pengaturan::LABEL_WHATSAPP) ?? 'WhatsApp',
             'tautanWhatsapp' => $data->tautanWhatsapp(),
+            'beritaTerbaru' => $data->beritaTerbaru(3),
+            'pengumumanTerbaru' => $data->pengumumanTerbaru(5),
+            'pita' => $data->pitaPenting(),
         ]);
     }
 }

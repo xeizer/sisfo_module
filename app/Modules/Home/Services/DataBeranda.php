@@ -3,6 +3,8 @@
 namespace App\Modules\Home\Services;
 
 use App\Models\Pengaturan;
+use App\Modules\Admin\Models\Berita;
+use App\Modules\Admin\Models\Pengumuman;
 use App\Modules\Master\Models\Gtk;
 use App\Modules\Master\Models\Jurusan;
 use App\Modules\Master\Models\Rombel;
@@ -10,12 +12,14 @@ use App\Modules\Master\Models\Sekolah;
 use App\Modules\Master\Models\Semester;
 use App\Modules\Master\Models\Siswa;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
  * Data halaman publik sekolah: gabungan profil (Admin → Profil Sekolah), Dapodik, dan Data Master.
  * Hanya jumlah dan nama kepala sekolah yang diambil dari data orang; tidak ada data pribadi.
+ * Berita dan pengumuman dibaca dari modul Admin (pemilik datanya); nama penulis tidak pernah ditampilkan.
  */
 class DataBeranda
 {
@@ -328,6 +332,69 @@ class DataBeranda
         }
 
         return $layanan;
+    }
+
+    /**
+     * Berita terbit terbaru untuk beranda dan "Berita lainnya".
+     *
+     * @return Collection<int, Berita>
+     */
+    public function beritaTerbaru(int $jumlah, ?int $kecualiId = null): Collection
+    {
+        return Berita::query()
+            ->terbit()
+            ->when($kecualiId, fn (Builder $query) => $query->whereKeyNot($kecualiId))
+            ->latest('terbit_pada')
+            ->latest('id')
+            ->limit($jumlah)
+            ->get();
+    }
+
+    /**
+     * Pengumuman yang sedang berlaku, yang penting di atas.
+     *
+     * @return Collection<int, Pengumuman>
+     */
+    public function pengumumanTerbaru(int $jumlah): Collection
+    {
+        return Pengumuman::query()
+            ->berlaku()
+            ->orderByDesc('penting')
+            ->latest('terbit_pada')
+            ->latest('id')
+            ->limit($jumlah)
+            ->get();
+    }
+
+    /**
+     * Pengumuman penting terbaru yang masih berlaku, untuk pita kuning di atas halaman.
+     */
+    public function pitaPenting(): ?Pengumuman
+    {
+        return Pengumuman::query()->berlaku()->where('penting', true)->latest('terbit_pada')->latest('id')->first();
+    }
+
+    /**
+     * Data bersama layout Home untuk halaman selain beranda (berita, pengumuman).
+     *
+     * @return array{sekolah: ?Sekolah, mediaSosial: array<string, string>, tautanWhatsapp: ?string, labelWhatsapp: string, menu: list<array{label: string, href: string}>}
+     */
+    public function tataLetak(): array
+    {
+        $adaKontak = $this->sekolah() || $this->alamat() || $this->telepon() || $this->email() || $this->tautanWhatsapp();
+
+        return [
+            'sekolah' => $this->sekolah(),
+            'mediaSosial' => $this->mediaSosial(),
+            'tautanWhatsapp' => $this->tautanWhatsapp(),
+            'labelWhatsapp' => Pengaturan::ambil(Pengaturan::LABEL_WHATSAPP) ?? 'WhatsApp',
+            'menu' => array_values(array_filter([
+                ['label' => 'Beranda', 'href' => route('home')],
+                Berita::query()->terbit()->exists() ? ['label' => 'Berita', 'href' => route('home.berita')] : null,
+                Pengumuman::query()->berlaku()->exists() ? ['label' => 'Pengumuman', 'href' => route('home.pengumuman')] : null,
+                $adaKontak ? ['label' => 'Kontak', 'href' => route('home').'#kontak'] : null,
+            ])),
+        ];
     }
 
     /**

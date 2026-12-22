@@ -83,10 +83,14 @@ class HakAksesTest extends TestCase
     {
         $this->masukSebagaiSuperAdmin();
 
+        $izinInformasi = [IzinAdmin::AksesAdmin->value, IzinAdmin::KelolaBerita->value, IzinAdmin::KelolaPengumuman->value];
+
         foreach (Peran::cases() as $peran) {
             $role = Role::findByName($peran->value, 'web');
 
-            if ($peran !== Peran::Admin) {
+            if (in_array($peran, [Peran::TataUsaha, Peran::WakaHumas], true)) {
+                $this->assertEqualsCanonicalizing($izinInformasi, $role->permissions->pluck('name')->all(), "Role {$peran->value} hanya mendapat izin berita dan pengumuman.");
+            } elseif ($peran !== Peran::Admin) {
                 $this->assertCount(0, $role->permissions, "Role {$peran->value} seharusnya belum punya izin.");
             }
         }

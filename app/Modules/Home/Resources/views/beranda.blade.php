@@ -17,6 +17,8 @@
     $menu = array_values(array_filter([
         $sambutan !== [] ? ['label' => 'Profil', 'href' => '#profil'] : ($adaArah ? ['label' => 'Profil', 'href' => '#visi'] : null),
         $programKeahlian !== [] ? ['label' => 'Program Keahlian', 'href' => '#jurusan'] : null,
+        $beritaTerbaru->isNotEmpty() ? ['label' => 'Berita', 'href' => route('home.berita')] : null,
+        $pengumumanTerbaru->isNotEmpty() ? ['label' => 'Pengumuman', 'href' => route('home.pengumuman')] : null,
         $galeri !== [] ? ['label' => 'Galeri', 'href' => '#galeri'] : null,
         ['label' => 'Layanan', 'href' => '#layanan'],
         ($sekolah || $alamat || $telepon || $email || $tautanWhatsapp) ? ['label' => 'Kontak', 'href' => '#kontak'] : null,
@@ -241,6 +243,67 @@
                         </div>
                     </article>
                 @endforeach
+            </div>
+        </section>
+    @endif
+
+    {{-- KABAR SEKOLAH: berita (1 besar + 2 kartu) dan pengumuman yang berlaku --}}
+    @if ($beritaTerbaru->isNotEmpty() || $pengumumanTerbaru->isNotEmpty())
+        @php $beritaUtama = $beritaTerbaru->first(); @endphp
+        <section id="kabar" class="mx-auto max-w-6xl scroll-mt-24 px-4 py-20">
+            <div class="muncul flex flex-wrap items-end justify-between gap-4">
+                <div>
+                    <p class="text-sm font-bold uppercase tracking-widest text-utama-600">Kabar Sekolah</p>
+                    <h2 class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{{ $beritaTerbaru->isNotEmpty() && $pengumumanTerbaru->isNotEmpty() ? 'Berita dan pengumuman terbaru' : ($beritaTerbaru->isNotEmpty() ? 'Berita terbaru' : 'Pengumuman terbaru') }}</h2>
+                </div>
+                @if ($beritaTerbaru->isNotEmpty())
+                    <a href="{{ route('home.berita') }}" class="text-sm font-bold text-utama-700 hover:text-utama-800">Semua berita →</a>
+                @endif
+            </div>
+
+            <div @class(['muncul mt-10 grid gap-8', 'lg:grid-cols-[2fr_1fr]' => $beritaTerbaru->isNotEmpty() && $pengumumanTerbaru->isNotEmpty()])>
+                @if ($beritaUtama)
+                    <div class="grid gap-5 sm:grid-cols-2">
+                        <article class="group overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-200/70 transition hover:shadow-xl sm:col-span-2">
+                            <a href="{{ route('home.berita.show', $beritaUtama->slug) }}" class="grid sm:grid-cols-2">
+                                <div class="aspect-[16/10] overflow-hidden sm:aspect-auto sm:h-full">
+                                    @if ($beritaUtama->urlFotoSampul())
+                                        <img src="{{ $beritaUtama->urlFotoSampul() }}" alt="" loading="lazy" class="size-full object-cover transition duration-500 group-hover:scale-105">
+                                    @else
+                                        <div class="flex size-full min-h-48 items-center justify-center bg-gradient-to-br from-utama-100 to-utama-200">
+                                            <img src="{{ \App\Models\Pengaturan::urlLogo() }}" alt="" class="size-20 object-contain opacity-50">
+                                        </div>
+                                    @endif
+                                </div>
+                                <div class="flex flex-col justify-center p-6">
+                                    <p class="text-xs font-semibold text-slate-500"><time datetime="{{ $beritaUtama->terbit_pada->toIso8601String() }}">{{ $beritaUtama->terbit_pada->timezone(config('sisfo.zona_waktu'))->translatedFormat('j M Y') }}</time></p>
+                                    <h3 class="mt-2 text-xl font-extrabold text-slate-900 group-hover:text-utama-700">{{ $beritaUtama->judul }}</h3>
+                                    @if ($beritaUtama->ringkasan)
+                                        <p class="mt-3 text-sm text-slate-500">{{ $beritaUtama->ringkasan }}</p>
+                                    @endif
+                                    <span class="mt-4 text-sm font-bold text-utama-700">Baca selengkapnya →</span>
+                                </div>
+                            </a>
+                        </article>
+                        @foreach ($beritaTerbaru->skip(1) as $item)
+                            @include('home::partials.kartu-berita', ['item' => $item])
+                        @endforeach
+                    </div>
+                @endif
+
+                @if ($pengumumanTerbaru->isNotEmpty())
+                    <aside class="self-start rounded-3xl bg-white p-2 shadow-sm ring-1 ring-slate-200/70">
+                        <div class="flex items-center justify-between px-4 pb-2 pt-4">
+                            <h3 class="font-bold text-slate-900">Pengumuman</h3>
+                            <a href="{{ route('home.pengumuman') }}" class="text-xs font-bold text-utama-700">Semua →</a>
+                        </div>
+                        <ul class="divide-y divide-slate-100">
+                            @foreach ($pengumumanTerbaru as $item)
+                                @include('home::partials.baris-pengumuman', ['item' => $item])
+                            @endforeach
+                        </ul>
+                    </aside>
+                @endif
             </div>
         </section>
     @endif

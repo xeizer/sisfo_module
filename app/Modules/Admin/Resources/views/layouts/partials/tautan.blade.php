@@ -5,7 +5,8 @@
 --}}
 @php
     $anak ??= false;
-    $aktif = isset($item['route']) && request()->routeIs($item['route']);
+    // Halaman turunan (mis. admin.berita.tulis) ikut menandai menu induknya aktif.
+    $aktif = isset($item['route']) && request()->routeIs($item['route'], $item['route'].'.*');
     $kelas = [
         'relative flex items-center gap-3 rounded-lg px-3 py-2 transition-colors',
         'bg-utama-50 font-semibold text-utama-700 before:absolute before:inset-y-1.5 before:left-0 before:w-1 before:rounded-r-full before:bg-utama-600' => $aktif,
