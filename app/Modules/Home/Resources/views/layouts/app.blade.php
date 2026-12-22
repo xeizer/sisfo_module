@@ -1,6 +1,6 @@
 {{--
     Layout modul Home (halaman publik): header lengket, isi, dan footer. Tanpa Livewire/Alpine.
-    Variabel: $judul (title penuh), $deskripsi (meta), $gambar (URL og:image), $menu (hanya bagian yang tampil), $mediaSosial, $sekolah.
+    Variabel: $judul (title penuh), $deskripsi (meta), $gambar (URL og:image), $menu (hanya bagian yang tampil), $mediaSosial, $sekolah, $tautanWhatsapp, $labelWhatsapp.
 --}}
 @php
     $namaSekolah = \App\Models\Pengaturan::ambil(\App\Models\Pengaturan::NAMA_SEKOLAH);
@@ -80,8 +80,11 @@
                 @if ($sekolah)
                     <p class="mt-3 text-sm">NPSN {{ $sekolah->npsn }}@if ($sekolah->status_sekolah) · Sekolah {{ $sekolah->status_sekolah }}@endif</p>
                 @endif
-                @if ($mediaSosial !== [])
+                @if ($mediaSosial !== [] || ($tautanWhatsapp ?? null))
                     <div class="mt-5 flex flex-wrap gap-2">
+                        @if ($tautanWhatsapp ?? null)
+                            <a href="{{ $tautanWhatsapp }}" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-500">{{ $labelWhatsapp === 'WhatsApp' ? 'WhatsApp' : 'WhatsApp '.$labelWhatsapp }}</a>
+                        @endif
                         @foreach ($mediaSosial as $label => $url)
                             <a href="{{ $url }}" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-white/5 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-white/10">{{ $label }}</a>
                         @endforeach

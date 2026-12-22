@@ -13,6 +13,7 @@ use App\Modules\Master\Models\Semester;
 use App\Modules\Master\Models\Siswa;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class BerandaTest extends TestCase
@@ -244,5 +245,56 @@ class BerandaTest extends TestCase
         $this->get($this->urlBeranda())
             ->assertSeeInOrder(['Program keahlian</dt>', '>1</dd>'], false)
             ->assertSee('Teknik Otomotif');
+    }
+
+    public function test_kontak_tampilan_mengalahkan_data_dapodik(): void
+    {
+        $this->buatSekolah();
+        Pengaturan::simpan([Pengaturan::TELEPON => '(0561) 765-432', Pengaturan::EMAIL => 'humas@smkn7ptk.sch.id']);
+
+        $this->get($this->urlBeranda())
+            ->assertOk()
+            ->assertSee('(0561) 765-432')
+            ->assertSee('tel:0561765432', false)
+            ->assertSee('mailto:humas@smkn7ptk.sch.id', false)
+            ->assertDontSee('(0561) 123456')
+            ->assertDontSee('sekolah@contoh.sch.id')
+            ->assertDontSee('wa.me', false);
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function contohNomorWhatsapp(): array
+    {
+        return [
+            'awalan 08' => ['0812-3456-7890', '6281234567890'],
+            'awalan +62' => ['+62 812 3456 7890', '6281234567890'],
+            'awalan 62' => ['62812-3456-7890', '6281234567890'],
+        ];
+    }
+
+    #[DataProvider('contohNomorWhatsapp')]
+    public function test_tautan_whatsapp_dari_berbagai_format_nomor(string $nomor, string $nomorWa): void
+    {
+        Pengaturan::simpan([Pengaturan::WHATSAPP => $nomor, Pengaturan::LABEL_WHATSAPP => 'Info <b>SPMB</b>']);
+        $tautan = 'https://wa.me/'.$nomorWa.'?text='.rawurlencode('Halo, saya ingin bertanya tentang '.Pengaturan::ambil(Pengaturan::NAMA_SEKOLAH).'.');
+
+        $html = $this->get($this->urlBeranda())
+            ->assertOk()
+            ->assertSee('id="kontak"', false)
+            ->assertSee('Chat Info &lt;b&gt;SPMB&lt;/b&gt;', false)
+            ->assertSee('WhatsApp Info &lt;b&gt;SPMB&lt;/b&gt;', false)
+            ->assertDontSee('Info <b>SPMB</b>', false)
+            ->getContent();
+
+        $this->assertSame(3, substr_count($html, 'href="'.e($tautan).'"'));
+    }
+
+    public function test_nomor_whatsapp_luar_negeri_tidak_ditampilkan(): void
+    {
+        Pengaturan::simpan([Pengaturan::WHATSAPP => '+1 202 555 0100']);
+
+        $this->get($this->urlBeranda())->assertOk()->assertDontSee('wa.me', false);
     }
 }

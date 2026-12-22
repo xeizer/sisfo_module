@@ -172,6 +172,47 @@ class DataBeranda
     }
 
     /**
+     * Telepon kantor: isian Profil, atau telepon Dapodik.
+     */
+    public function telepon(): ?string
+    {
+        $telepon = Pengaturan::ambil(Pengaturan::TELEPON);
+
+        return filled($telepon) ? $telepon : $this->sekolah()?->nomor_telepon;
+    }
+
+    /**
+     * Email sekolah: isian Profil, atau email Dapodik.
+     */
+    public function email(): ?string
+    {
+        $email = Pengaturan::ambil(Pengaturan::EMAIL);
+
+        return filled($email) ? $email : $this->sekolah()?->email;
+    }
+
+    /**
+     * Tautan wa.me dari isian WhatsApp. Nomor 08… diubah ke 628…; selain nomor Indonesia yang wajar
+     * (diawali 62, 10–15 digit) dianggap tidak sah sehingga tombol tidak ditampilkan.
+     */
+    public function tautanWhatsapp(): ?string
+    {
+        $nomor = preg_replace('/\D/', '', (string) Pengaturan::ambil(Pengaturan::WHATSAPP));
+
+        if (str_starts_with($nomor, '0')) {
+            $nomor = '62'.substr($nomor, 1);
+        }
+
+        if (! preg_match('/^62\d{8,13}$/', $nomor)) {
+            return null;
+        }
+
+        $pesan = 'Halo, saya ingin bertanya tentang '.Pengaturan::ambil(Pengaturan::NAMA_SEKOLAH).'.';
+
+        return 'https://wa.me/'.$nomor.'?text='.rawurlencode($pesan);
+    }
+
+    /**
      * Tautan Google Maps dari koordinat Dapodik.
      */
     public function tautanPeta(): ?string

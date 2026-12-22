@@ -5,6 +5,7 @@ use App\Modules\Admin\Enums\IzinAdmin;
 use App\Modules\Home\Services\DataBeranda;
 use App\Modules\Master\Models\Gtk;
 use App\Modules\Master\Models\Jurusan;
+use App\Modules\Master\Models\Sekolah;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
@@ -34,6 +35,14 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
     public string $tagline = '';
 
     public string $alamatTampilan = '';
+
+    public string $telepon = '';
+
+    public string $whatsapp = '';
+
+    public string $labelWhatsapp = '';
+
+    public string $emailTampilan = '';
 
     /** @var array<string, string> nama media (instagram, ...) => url; tanpa titik agar tidak dianggap jalur bertingkat */
     public array $mediaSosial = [];
@@ -77,6 +86,10 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
 
         $this->tagline = (string) Pengaturan::ambil(Pengaturan::TAGLINE);
         $this->alamatTampilan = (string) Pengaturan::ambil(Pengaturan::ALAMAT_TAMPILAN);
+        $this->telepon = (string) Pengaturan::ambil(Pengaturan::TELEPON);
+        $this->whatsapp = (string) Pengaturan::ambil(Pengaturan::WHATSAPP);
+        $this->labelWhatsapp = (string) Pengaturan::ambil(Pengaturan::LABEL_WHATSAPP);
+        $this->emailTampilan = (string) Pengaturan::ambil(Pengaturan::EMAIL);
         $this->sambutan = (string) Pengaturan::ambil(Pengaturan::SAMBUTAN);
         $this->visi = (string) Pengaturan::ambil(Pengaturan::VISI);
         $this->misi = (string) Pengaturan::ambil(Pengaturan::MISI);
@@ -112,6 +125,12 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
     }
 
     #[Computed]
+    public function sekolahDapodik(): ?Sekolah
+    {
+        return app(DataBeranda::class)->sekolah();
+    }
+
+    #[Computed]
     public function jumlahJurusanTanpaKelompok(): int
     {
         return Jurusan::query()->whereNull('kelompok')->count();
@@ -124,14 +143,24 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
         $this->validate([
             'tagline' => ['nullable', 'string', 'max:160'],
             'alamatTampilan' => ['nullable', 'string', 'max:300'],
+            'telepon' => $this->aturanNomor(),
+            'whatsapp' => $this->aturanNomor(),
+            'labelWhatsapp' => ['nullable', 'string', 'max:40'],
+            'emailTampilan' => ['nullable', 'string', 'email', 'max:100'],
             'mediaSosial.*' => ['nullable', 'string', 'max:255', 'url:https', 'starts_with:https://'],
             'fotoHero' => ['nullable', 'file', 'mimes:'.implode(',', self::JENIS_FOTO), 'max:2048', 'dimensions:min_width=800,min_height=400'],
         ], [
             'mediaSosial.*.url' => 'Tautan harus alamat lengkap yang diawali https://.',
             'mediaSosial.*.starts_with' => 'Tautan harus diawali https://.',
+            'telepon.regex' => 'Nomor hanya boleh berisi angka, spasi, +, -, dan tanda kurung.',
+            'whatsapp.regex' => 'Nomor hanya boleh berisi angka, spasi, +, -, dan tanda kurung.',
         ], [
             'tagline' => 'tagline',
             'alamatTampilan' => 'alamat tampilan',
+            'telepon' => 'telepon kantor',
+            'whatsapp' => 'nomor WhatsApp',
+            'labelWhatsapp' => 'label WhatsApp',
+            'emailTampilan' => 'email tampilan',
             'mediaSosial.*' => 'tautan',
             'fotoHero' => 'foto hero',
         ]);
@@ -139,6 +168,10 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
         $nilai = [
             Pengaturan::TAGLINE => $this->rapikan($this->tagline),
             Pengaturan::ALAMAT_TAMPILAN => $this->rapikan($this->alamatTampilan),
+            Pengaturan::TELEPON => $this->rapikan($this->telepon),
+            Pengaturan::WHATSAPP => $this->rapikan($this->whatsapp),
+            Pengaturan::LABEL_WHATSAPP => $this->rapikan($this->labelWhatsapp),
+            Pengaturan::EMAIL => $this->rapikan($this->emailTampilan),
         ];
 
         foreach (array_keys(Pengaturan::MEDIA_SOSIAL) as $kunci) {
@@ -473,6 +506,20 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
         }
     }
 
+    /**
+     * Aturan nomor telepon/WhatsApp: karakter yang lazim dan minimal 8 digit.
+     *
+     * @return array<int, mixed>
+     */
+    private function aturanNomor(): array
+    {
+        return ['nullable', 'string', 'max:20', 'regex:/^[0-9+\-\s()]+$/', function (string $atribut, mixed $nilai, Closure $gagal): void {
+            if (strlen((string) preg_replace('/\D/', '', (string) $nilai)) < 8) {
+                $gagal('Nomor minimal 8 digit.');
+            }
+        }];
+    }
+
     private function rapikan(string $teks): ?string
     {
         $teks = trim(str_replace("\r\n", "\n", $teks));
@@ -509,7 +556,7 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <h1 class="text-xl font-extrabold tracking-tight text-slate-900">Profil Sekolah</h1>
-            <p class="mt-1 max-w-2xl text-sm text-slate-500">Isi halaman publik sekolah. Bagian yang dikosongkan tidak ditampilkan. Nama, alamat, telepon, dan email sekolah diambil dari Dapodik.</p>
+            <p class="mt-1 max-w-2xl text-sm text-slate-500">Isi halaman publik sekolah. Bagian yang dikosongkan tidak ditampilkan. Nama sekolah diambil dari Dapodik; alamat, telepon, dan email juga, kecuali diganti di tab Umum.</p>
         </div>
         <a href="{{ route('home') }}" target="_blank" rel="noopener" class="rounded-lg px-3 py-2 text-sm font-semibold text-utama-700 ring-1 ring-utama-200 hover:bg-utama-50">Lihat halaman publik ↗</a>
     </div>
@@ -561,6 +608,40 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
                     @endif
                     @error('alamatTampilan') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                 </div>
+
+                <fieldset>
+                    <legend class="font-semibold text-slate-800">Kontak</legend>
+                    <p class="mt-0.5 text-xs text-slate-500">Telepon dan email yang dikosongkan memakai data Dapodik. Pakai nomor kantor atau humas, bukan nomor pribadi, karena tampil di halaman publik.</p>
+                    <div class="mt-2 grid gap-3 sm:grid-cols-2">
+                        <div>
+                            <label for="telepon" class="text-xs font-medium text-slate-600">Telepon kantor</label>
+                            <input id="telepon" type="tel" wire:model="telepon" maxlength="20" placeholder="{{ $this->sekolahDapodik?->nomor_telepon ?? '(0561) …' }}" class="{{ $kelasInput }}">
+                            @if ($this->sekolahDapodik?->nomor_telepon)
+                                <p class="mt-1 text-xs text-slate-500">Dari Dapodik: {{ $this->sekolahDapodik->nomor_telepon }}</p>
+                            @endif
+                            @error('telepon') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label for="emailTampilan" class="text-xs font-medium text-slate-600">Email</label>
+                            <input id="emailTampilan" type="email" wire:model="emailTampilan" maxlength="100" placeholder="{{ $this->sekolahDapodik?->email ?? 'info@sekolah.sch.id' }}" class="{{ $kelasInput }}">
+                            @if ($this->sekolahDapodik?->email)
+                                <p class="mt-1 text-xs text-slate-500">Dari Dapodik: {{ $this->sekolahDapodik->email }}</p>
+                            @endif
+                            @error('emailTampilan') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label for="whatsapp" class="text-xs font-medium text-slate-600">Nomor WhatsApp</label>
+                            <input id="whatsapp" type="tel" wire:model="whatsapp" maxlength="20" placeholder="0812-3456-7890" class="{{ $kelasInput }}">
+                            <p class="mt-1 text-xs text-slate-500">Kosongkan untuk menyembunyikan tombol WhatsApp. Nomor Indonesia (08… atau +62…).</p>
+                            @error('whatsapp') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label for="labelWhatsapp" class="text-xs font-medium text-slate-600">Label WhatsApp <span class="font-normal text-slate-400">(opsional)</span></label>
+                            <input id="labelWhatsapp" type="text" wire:model="labelWhatsapp" maxlength="40" placeholder="Misalnya: Humas, Info SPMB" class="{{ $kelasInput }}">
+                            @error('labelWhatsapp') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+                </fieldset>
 
                 <fieldset>
                     <legend class="font-semibold text-slate-800">Media sosial</legend>

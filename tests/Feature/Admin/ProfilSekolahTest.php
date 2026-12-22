@@ -352,4 +352,50 @@ class ProfilSekolahTest extends TestCase
             ->test('admin::profil-sekolah', ['tab' => 'galeri'])
             ->assertForbidden();
     }
+
+    public function test_simpan_kontak_tampilan_dan_kosongkan_kembali(): void
+    {
+        $komponen = Livewire::actingAs($this->admin())
+            ->test('admin::profil-sekolah')
+            ->set('telepon', '(0561) 765-432')
+            ->set('whatsapp', '0812-3456-7890')
+            ->set('labelWhatsapp', 'Humas')
+            ->set('emailTampilan', 'humas@smkn7ptk.sch.id')
+            ->call('simpanUmum')
+            ->assertHasNoErrors();
+
+        $this->assertSame('(0561) 765-432', Pengaturan::ambil(Pengaturan::TELEPON));
+        $this->assertSame('0812-3456-7890', Pengaturan::ambil(Pengaturan::WHATSAPP));
+        $this->assertSame('Humas', Pengaturan::ambil(Pengaturan::LABEL_WHATSAPP));
+        $this->assertSame('humas@smkn7ptk.sch.id', Pengaturan::ambil(Pengaturan::EMAIL));
+
+        $komponen->set('telepon', '')->set('whatsapp', ' ')->set('labelWhatsapp', '')->set('emailTampilan', '')
+            ->call('simpanUmum')
+            ->assertHasNoErrors();
+
+        foreach ([Pengaturan::TELEPON, Pengaturan::WHATSAPP, Pengaturan::LABEL_WHATSAPP, Pengaturan::EMAIL] as $kunci) {
+            $this->assertNull(Pengaturan::ambil($kunci));
+        }
+    }
+
+    public function test_kontak_tampilan_yang_tidak_sah_ditolak(): void
+    {
+        foreach ([
+            ['telepon', '0812abc456789'],
+            ['telepon', '12-34'],
+            ['whatsapp', '<script>08123456789'],
+            ['whatsapp', '0812 34'],
+            ['whatsapp', '081234567890123456789'],
+            ['emailTampilan', 'bukan-email'],
+            ['labelWhatsapp', str_repeat('a', 41)],
+        ] as [$isian, $nilai]) {
+            Livewire::actingAs($this->admin())
+                ->test('admin::profil-sekolah')
+                ->set($isian, $nilai)
+                ->call('simpanUmum')
+                ->assertHasErrors($isian);
+        }
+
+        $this->assertNull(Pengaturan::ambil(Pengaturan::WHATSAPP));
+    }
 }

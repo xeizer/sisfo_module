@@ -19,7 +19,7 @@
         $programKeahlian !== [] ? ['label' => 'Program Keahlian', 'href' => '#jurusan'] : null,
         $galeri !== [] ? ['label' => 'Galeri', 'href' => '#galeri'] : null,
         ['label' => 'Layanan', 'href' => '#layanan'],
-        ($sekolah || $alamat) ? ['label' => 'Kontak', 'href' => '#kontak'] : null,
+        ($sekolah || $alamat || $telepon || $email || $tautanWhatsapp) ? ['label' => 'Kontak', 'href' => '#kontak'] : null,
     ]));
     $warnaKartu = ['from-sky-500 to-cyan-600', 'from-violet-500 to-utama-600', 'from-pink-500 to-rose-600', 'from-emerald-500 to-teal-600', 'from-orange-500 to-amber-600', 'from-slate-500 to-slate-700', 'from-red-500 to-orange-600', 'from-lime-500 to-green-600'];
 @endphp
@@ -325,20 +325,25 @@
     </section>
 
     {{-- KONTAK --}}
-    @if ($sekolah || $alamat)
+    @if ($sekolah || $alamat || $telepon || $email || $tautanWhatsapp)
         <section id="kontak" class="scroll-mt-24 bg-white py-20">
             <div class="mx-auto grid max-w-6xl gap-10 px-4 lg:grid-cols-2">
                 <div>
                     <p class="text-sm font-bold tracking-widest text-utama-600 uppercase">Kontak</p>
                     <h2 class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">Kunjungi kami</h2>
                     <dl class="mt-8 space-y-5 text-sm">
-                        @foreach ([['Alamat', $alamat, null], ['Telepon', $sekolah?->nomor_telepon, $sekolah?->nomor_telepon ? 'tel:'.preg_replace('/[^0-9+]/', '', $sekolah->nomor_telepon) : null], ['Email', $sekolah?->email, $sekolah?->email ? 'mailto:'.$sekolah->email : null]] as [$label, $nilai, $tautan])
+                        @foreach ([
+                            ['Alamat', $alamat, null],
+                            ['Telepon', $telepon, $telepon ? 'tel:'.preg_replace('/[^0-9+]/', '', $telepon) : null],
+                            [$labelWhatsapp, $tautanWhatsapp ? $whatsapp : null, $tautanWhatsapp],
+                            ['Email', $email, $email ? 'mailto:'.$email : null],
+                        ] as [$label, $nilai, $tautan])
                             @if (filled($nilai))
                                 <div class="flex gap-4">
                                     <dt class="w-20 shrink-0 font-semibold text-slate-900">{{ $label }}</dt>
                                     <dd class="text-slate-600">
                                         @if ($tautan)
-                                            <a href="{{ $tautan }}" class="hover:text-utama-700">{{ $nilai }}</a>
+                                            <a href="{{ $tautan }}" @if (str_starts_with($tautan, 'https://')) target="_blank" rel="noopener noreferrer" @endif class="hover:text-utama-700">{{ $nilai }}</a>
                                         @else
                                             {{ $nilai }}
                                         @endif
@@ -347,6 +352,12 @@
                             @endif
                         @endforeach
                     </dl>
+                    @if ($tautanWhatsapp)
+                        <a href="{{ $tautanWhatsapp }}" target="_blank" rel="noopener noreferrer" class="mt-8 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow hover:bg-emerald-700">
+                            <svg class="size-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.4.8 3.2.6a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3Z"/></svg>
+                            Chat {{ $labelWhatsapp }}
+                        </a>
+                    @endif
                 </div>
                 @if ($tautanPeta)
                     <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-100 via-sky-100 to-utama-100 ring-1 ring-slate-200">

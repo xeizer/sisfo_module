@@ -31,6 +31,11 @@ class BerandaController extends Controller
             'fotoHero' => Pengaturan::urlBerkas(Pengaturan::FOTO_HERO),
             'fotoKepsek' => Pengaturan::urlBerkas(Pengaturan::FOTO_KEPSEK),
             'galeri' => $data->galeri(),
+            'telepon' => $data->telepon(),
+            'email' => $data->email(),
+            'whatsapp' => Pengaturan::ambil(Pengaturan::WHATSAPP),
+            'labelWhatsapp' => Pengaturan::ambil(Pengaturan::LABEL_WHATSAPP) ?? 'WhatsApp',
+            'tautanWhatsapp' => $data->tautanWhatsapp(),
         ]);
     }
 }

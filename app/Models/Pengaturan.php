@@ -28,6 +28,15 @@ class Pengaturan extends Model
 
     public const string ALAMAT_TAMPILAN = 'profil.alamat_tampilan';
 
+    /** Kontak tampilan; telepon dan email kosong = memakai data Dapodik. */
+    public const string TELEPON = 'profil.telepon';
+
+    public const string WHATSAPP = 'profil.whatsapp';
+
+    public const string LABEL_WHATSAPP = 'profil.label_whatsapp';
+
+    public const string EMAIL = 'profil.email';
+
     public const string FOTO_HERO = 'profil.foto_hero';
 
     public const string SAMBUTAN = 'profil.sambutan';
