@@ -149,6 +149,7 @@ new #[Layout('administrasi::layouts.app')] #[Title('Kalender Akademik')] class e
 
     /**
      * Sel kalender (minggu dimulai Senin) beserta agenda yang mencakup tanggal itu.
+     * Dicocokkan per tanggal (Y-m-d), bukan per jam, agar tidak meleset karena beda zona waktu WIB/UTC.
      *
      * @return list<array{tanggal: CarbonImmutable, diBulanIni: bool, agenda: Collection<int, Kalender>}>
      */
@@ -159,10 +160,11 @@ new #[Layout('administrasi::layouts.app')] #[Title('Kalender Akademik')] class e
 
         foreach (CarbonPeriod::create($bulan->startOfMonth()->startOfWeek(CarbonImmutable::MONDAY), $bulan->endOfMonth()->endOfWeek(CarbonImmutable::SUNDAY)->startOfDay()) as $tanggal) {
             $hari = CarbonImmutable::instance($tanggal);
+            $tanggalTeks = $hari->toDateString();
             $sel[] = [
                 'tanggal' => $hari,
                 'diBulanIni' => $hari->month === $bulan->month,
-                'agenda' => $this->agenda->filter(fn (Kalender $a): bool => $hari->betweenIncluded($a->mulai, $a->selesai)),
+                'agenda' => $this->agenda->filter(fn (Kalender $a): bool => $a->mulai->toDateString() <= $tanggalTeks && $a->selesai->toDateString() >= $tanggalTeks),
             ];
         }
 

@@ -24,7 +24,7 @@ class KalenderAkademikTest extends TestCase
     {
         return array_map(
             fn (CarbonImmutable $t): string => $t->format('j'),
-            app(HariEfektif::class)->dalamBulan(CarbonImmutable::parse($bulan.'-01')),
+            app(HariEfektif::class)->dalamBulan(CarbonImmutable::parse($bulan.'-01', config('sisfo.zona_waktu'))),
         );
     }
 
@@ -53,6 +53,37 @@ class KalenderAkademikTest extends TestCase
 
         $this->assertSame(['1', '2', '3', '4', '7', '8', '9', '10', '11', '14', '15', '16', '17', '18'], $this->tanggalEfektif('2026-12'));
         $this->assertSame('11', $this->tanggalEfektif('2027-01')[0]);
+    }
+
+    public function test_libur_melewati_akhir_bulan_tidak_melewatkan_tanggal_terakhir(): void
+    {
+        Kalender::factory()->libur('2027-03-30', '2027-04-02')->create();
+
+        $maret = $this->tanggalEfektif('2027-03');
+        $this->assertNotContains('30', $maret);
+        $this->assertNotContains('31', $maret, 'Tanggal terakhir bulan ikut libur.');
+        $this->assertSame('5', $this->tanggalEfektif('2027-04')[0]);
+    }
+
+    public function test_agenda_tampil_di_sel_tanggalnya_termasuk_rentang_beberapa_hari(): void
+    {
+        Kalender::factory()->libur('2027-01-01')->create(['judul' => 'Tahun Baru']);
+        Kalender::factory()->ujian()->create(['judul' => 'Asesmen', 'mulai' => '2027-01-25', 'selesai' => '2027-01-27']);
+
+        $komponen = Livewire::actingAs(User::factory()->create()->assignRole(Peran::TataUsaha->value))
+            ->test(self::HALAMAN, ['bulan' => '2027-01']);
+
+        $judulPerTanggal = collect($komponen->instance()->sel())
+            ->filter(fn (array $sel): bool => $sel['agenda']->isNotEmpty())
+            ->mapWithKeys(fn (array $sel): array => [$sel['tanggal']->toDateString() => $sel['agenda']->pluck('judul')->all()])
+            ->all();
+
+        $this->assertSame([
+            '2027-01-01' => ['Tahun Baru'],
+            '2027-01-25' => ['Asesmen'],
+            '2027-01-26' => ['Asesmen'],
+            '2027-01-27' => ['Asesmen'],
+        ], $judulPerTanggal);
     }
 
     public function test_waka_kurikulum_bisa_menambah_mengubah_dan_menghapus_agenda(): void

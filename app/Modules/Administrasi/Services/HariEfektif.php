@@ -38,14 +38,15 @@ class HariEfektif
      */
     public function tanggalLibur(CarbonImmutable $bulan): array
     {
-        $awal = $bulan->startOfMonth();
-        $akhir = $bulan->endOfMonth()->startOfDay();
+        // Semua tanggal dinormalkan ke zona yang sama (hanya bagian Y-m-d) agar perbandingan tidak meleset WIB/UTC.
+        $awal = CarbonImmutable::parse($bulan->startOfMonth()->toDateString());
+        $akhir = CarbonImmutable::parse($bulan->endOfMonth()->toDateString());
         $libur = [];
 
         $agenda = Kalender::query()->where('jenis', JenisAgenda::Libur)->dalamRentang($awal, $akhir)->orderBy('mulai')->get();
         foreach ($agenda as $satu) {
-            $mulai = CarbonImmutable::parse($satu->mulai)->max($awal);
-            $selesai = CarbonImmutable::parse($satu->selesai)->min($akhir);
+            $mulai = CarbonImmutable::parse($satu->mulai->toDateString())->max($awal);
+            $selesai = CarbonImmutable::parse($satu->selesai->toDateString())->min($akhir);
 
             foreach (CarbonPeriod::create($mulai, $selesai) as $tanggal) {
                 if ($tanggal->isWeekday()) {
