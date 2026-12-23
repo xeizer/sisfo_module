@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Admin\Enums\IzinAdmin;
+use App\Modules\Administrasi\Enums\IzinAdministrasi;
 
 return [
 
@@ -69,10 +70,10 @@ return [
 
     'izin' => [
         'Admin' => IzinAdmin::class,
+        'Administrasi' => IzinAdministrasi::class,
     ],
 
     'modul_segera' => [
-        'administrasi' => ['nama' => 'Administrasi', 'deskripsi' => 'Persuratan dan dokumen administrasi sekolah.'],
         'bk' => ['nama' => 'Bimbingan Konseling', 'deskripsi' => 'Catatan kasus dan layanan konseling siswa.'],
         'bkk' => ['nama' => 'Bursa Kerja Khusus', 'deskripsi' => 'Informasi lowongan kerja dan tracer studi alumni.'],
         'pkl' => ['nama' => 'PKL / Magang', 'deskripsi' => 'Penempatan dan monitoring praktik kerja lapangan.'],

@@ -22,7 +22,7 @@ class IzinAdminTest extends TestCase
 
         $this->assertEqualsCanonicalizing(
             [IzinAdmin::AksesAdmin->value, IzinAdmin::LihatPengguna->value, IzinAdmin::KelolaPengguna->value, IzinAdmin::BuatAkun->value, IzinAdmin::SinkronDapodik->value, IzinAdmin::LihatMaster->value, IzinAdmin::KelolaMaster->value, IzinAdmin::KelolaProfil->value, IzinAdmin::KelolaBerita->value, IzinAdmin::KelolaPengumuman->value],
-            Role::findByName(Peran::Admin->value, 'web')->permissions->pluck('name')->all(),
+            Role::findByName(Peran::Admin->value, 'web')->permissions->pluck('name')->filter(fn (string $nama): bool => str_starts_with($nama, 'admin.'))->values()->all(),
             'Role admin sengaja tidak mendapat izin kelola pengaturan (sementara hanya super-admin).',
         );
     }

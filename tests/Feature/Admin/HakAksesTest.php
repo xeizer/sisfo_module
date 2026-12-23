@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Models\User;
 use App\Modules\Admin\Enums\IzinAdmin;
 use App\Modules\Admin\Enums\Peran;
+use App\Modules\Administrasi\Enums\IzinAdministrasi;
 use App\Modules\Master\Models\Siswa;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -88,8 +89,11 @@ class HakAksesTest extends TestCase
         foreach (Peran::cases() as $peran) {
             $role = Role::findByName($peran->value, 'web');
 
-            if (in_array($peran, [Peran::TataUsaha, Peran::WakaHumas], true)) {
-                $this->assertEqualsCanonicalizing($izinInformasi, $role->permissions->pluck('name')->all(), "Role {$peran->value} hanya mendapat izin berita dan pengumuman.");
+            if ($peran === Peran::TataUsaha) {
+                $izinAdministrasi = array_map(fn (IzinAdministrasi $izin): string => $izin->value, IzinAdministrasi::cases());
+                $this->assertEqualsCanonicalizing([...$izinInformasi, ...$izinAdministrasi], $role->permissions->pluck('name')->all(), 'Role tu hanya mendapat izin berita, pengumuman, dan Administrasi.');
+            } elseif ($peran === Peran::WakaHumas) {
+                $this->assertEqualsCanonicalizing($izinInformasi, $role->permissions->pluck('name')->all(), 'Role waka-humas hanya mendapat izin berita dan pengumuman.');
             } elseif ($peran !== Peran::Admin) {
                 $this->assertCount(0, $role->permissions, "Role {$peran->value} seharusnya belum punya izin.");
             }

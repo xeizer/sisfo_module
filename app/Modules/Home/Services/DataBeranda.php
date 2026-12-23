@@ -325,7 +325,10 @@ class DataBeranda
      */
     public function layanan(): array
     {
-        $layanan = [['nama' => 'Saya', 'deskripsi' => 'Akun dan profil pengguna.', 'url' => route('saya.profil'), 'segera' => false]];
+        $layanan = [
+            ['nama' => 'Saya', 'deskripsi' => 'Akun dan profil pengguna.', 'url' => route('saya.profil'), 'segera' => false],
+            ['nama' => 'Administrasi', 'deskripsi' => 'Persuratan dan dokumen administrasi sekolah.', 'url' => route('administrasi.beranda'), 'segera' => false],
+        ];
 
         foreach (config('sisfo.modul_segera', []) as $kode => $modul) {
             $layanan[] = ['nama' => $modul['nama'], 'deskripsi' => $modul['deskripsi'], 'url' => route('segera.'.$kode), 'segera' => true];

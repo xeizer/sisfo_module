@@ -1,5 +1,5 @@
 {{--
-    Satu item menu sidebar Admin.
+    Satu item menu sidebar komponen sisfo.panel (di-include, bukan dipanggil sebagai komponen).
     $item: ['label', 'ikon'?, 'route'? (internal, pakai wire:navigate), 'url'? (modul lain), 'segera'?]
     $anak: true untuk item di dalam submenu/flyout (tanpa tooltip dan tidak ikut menciut).
 --}}
