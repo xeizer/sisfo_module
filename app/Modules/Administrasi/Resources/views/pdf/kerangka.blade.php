@@ -9,7 +9,7 @@
         <meta charset="utf-8">
         <title>@yield('judul')</title>
         <style>
-            @page { size: A4 landscape; margin: 1cm 1.3cm; }
+            @page { size: A4 @yield('orientasi', 'landscape'); margin: 1cm 1.3cm; }
             body { font-family: Arial, Helvetica, sans-serif; font-size: 9pt; margin: 0; color: #000; }
             table.kop { width: 100%; border-collapse: collapse; border-bottom: 4px double #000; margin-bottom: 8px; }
             table.kop td { vertical-align: middle; padding-bottom: 4px; }

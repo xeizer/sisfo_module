@@ -10,6 +10,7 @@ enum DokumenCetak: string
     case AbsensiGuruMengajar = 'absensi-guru-mengajar';
     case BukuPiket = 'buku-piket';
     case DaftarHadirGuru = 'daftar-hadir-guru';
+    case DaftarKodeGuru = 'daftar-kode-guru';
 
     public function judul(): string
     {
@@ -17,6 +18,7 @@ enum DokumenCetak: string
             self::AbsensiGuruMengajar => 'Absensi Guru Mengajar',
             self::BukuPiket => 'Buku Piket Sekolah',
             self::DaftarHadirGuru => 'Daftar Hadir Guru (bulanan)',
+            self::DaftarKodeGuru => 'Daftar Kode Guru',
         };
     }
 
@@ -26,6 +28,7 @@ enum DokumenCetak: string
             self::AbsensiGuruMengajar => 'A4 mendatar · Senin–Jumat × jam 1–11 · Ditandatangani Waka Kurikulum',
             self::BukuPiket => 'A4 mendatar · Daftar rombel aktif · Ditandatangani Waka Kurikulum',
             self::DaftarHadirGuru => 'A4 mendatar · Kolom = hari efektif · Ditandatangani Kepala Sekolah',
+            self::DaftarKodeGuru => 'A4 tegak · GTK aktif yang punya kode, urut kode · Ditandatangani Waka Kurikulum',
         };
     }
 
@@ -38,8 +41,17 @@ enum DokumenCetak: string
     {
         return match ($this) {
             self::DaftarHadirGuru => ['kepala-sekolah'],
+            self::DaftarKodeGuru => ['waka-kurikulum'],
             default => ['waka-kurikulum', 'koordinator-piket'],
         };
+    }
+
+    /**
+     * Kertas mendatar (landscape) atau tegak (portrait).
+     */
+    public function mendatar(): bool
+    {
+        return $this !== self::DaftarKodeGuru;
     }
 
     public function namaBerkas(): string

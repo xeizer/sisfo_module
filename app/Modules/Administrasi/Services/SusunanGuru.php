@@ -63,6 +63,25 @@ class SusunanGuru
     }
 
     /**
+     * GTK aktif yang punya kode guru, urut kode secara alami (2 sebelum 10), tanpa membedakan huruf besar/kecil.
+     *
+     * @return list<array{kode: string, nama: string, nip: ?string, jabatan: ?string}>
+     */
+    public function daftarKode(): array
+    {
+        return Gtk::query()->yangAktif()->whereNotNull('kode_guru')->where('kode_guru', '!=', '')->get()
+            ->sort(fn (Gtk $a, Gtk $b): int => strnatcasecmp($a->kode_guru, $b->kode_guru) ?: strcmp($a->nama, $b->nama))
+            ->map(fn (Gtk $gtk): array => [
+                'kode' => $gtk->kode_guru,
+                'nama' => $gtk->nama_lengkap,
+                'nip' => self::formatNip($gtk->nip),
+                'jabatan' => $gtk->jabatan_ptk,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
      * Nama untuk daftar hadir: nama huruf besar, gelar tetap seperti tertulis.
      */
     public static function namaTampil(Gtk $gtk): string

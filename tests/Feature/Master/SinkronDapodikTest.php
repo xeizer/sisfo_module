@@ -103,11 +103,11 @@ class SinkronDapodikTest extends TestCase
         }
     }
 
-    public function test_sync_ulang_tidak_menimpa_gelar_dan_kelompok_jurusan(): void
+    public function test_sync_ulang_tidak_menimpa_gelar_kode_guru_dan_kelompok_jurusan(): void
     {
         $this->artisan('master:sinkron-dapodik', ['--semester' => '20261'])->assertSuccessful();
 
-        Gtk::find('ptk-1')->update(['gelar_depan' => 'Drs.', 'gelar_belakang' => 'M.Pd']);
+        Gtk::find('ptk-1')->update(['gelar_depan' => 'Drs.', 'gelar_belakang' => 'M.Pd', 'kode_guru' => 'A7']);
         Jurusan::query()->update(['kelompok' => 'AKL']);
         $this->dapodik['getGtk'][0]['nama'] = 'Nama Baru Dari Dapodik';
 
@@ -117,6 +117,7 @@ class SinkronDapodikTest extends TestCase
         $this->assertSame('Nama Baru Dari Dapodik', $gtk->nama);
         $this->assertSame('Drs.', $gtk->gelar_depan);
         $this->assertSame('M.Pd', $gtk->gelar_belakang);
+        $this->assertSame('A7', $gtk->kode_guru);
         $this->assertSame('AKL', Jurusan::sole()->kelompok);
     }
 

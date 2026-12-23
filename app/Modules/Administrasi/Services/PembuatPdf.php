@@ -11,6 +11,7 @@ use App\Modules\Master\Models\Semester;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
+use Spatie\LaravelPdf\Enums\Orientation;
 use Spatie\LaravelPdf\Exceptions\CouldNotGeneratePdf;
 use Spatie\LaravelPdf\Facades\Pdf;
 
@@ -81,7 +82,7 @@ class PembuatPdf
 
             try {
                 return Pdf::html($html)
-                    ->landscape()
+                    ->orientation($dokumen->mendatar() ? Orientation::Landscape : Orientation::Portrait)
                     ->format('a4')
                     ->cache(self::LAMA_CACHE)
                     ->generatePdfContent();
@@ -107,6 +108,7 @@ class PembuatPdf
             'pejabat' => $this->pejabat($dokumen->penandaTangan(), $pakaiScan),
             'rombel' => $dokumen === DokumenCetak::BukuPiket ? $this->rombelKelas() : [],
             ...($dokumen === DokumenCetak::DaftarHadirGuru ? $this->dataDaftarHadir($opsi) : []),
+            ...($dokumen === DokumenCetak::DaftarKodeGuru ? ['guru' => $this->susunanGuru->daftarKode()] : []),
         ])->render();
     }
 

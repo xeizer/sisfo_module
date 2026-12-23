@@ -14,7 +14,7 @@ use Livewire\Component;
 use Livewire\WithPagination;
 
 /**
- * Data Master GTK: cari, filter, panel detail, dan edit gelar (kolom lokal, tidak ditimpa sinkron).
+ * Data Master GTK: cari, filter, panel detail, serta edit gelar dan kode guru (kolom lokal, tidak ditimpa sinkron).
  * Data pribadi tampil untuk semua yang boleh membuka Data Master (keputusan sekolah).
  */
 new #[Layout('admin::layouts.app')] #[Title('Data GTK')] class extends Component
@@ -36,6 +36,8 @@ new #[Layout('admin::layouts.app')] #[Title('Data GTK')] class extends Component
     public string $gelarDepan = '';
 
     public string $gelarBelakang = '';
+
+    public string $kodeGuru = '';
 
 
     public function mount(): void
@@ -73,6 +75,7 @@ new #[Layout('admin::layouts.app')] #[Title('Data GTK')] class extends Component
             ->when($cari !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
                 ->whereLike('nama', "%{$cari}%", caseSensitive: false)
                 ->orWhereLike('nip', "%{$cari}%", caseSensitive: false)
+                ->orWhereLike('kode_guru', "%{$cari}%", caseSensitive: false)
                 ->orWhereLike('nuptk', "%{$cari}%", caseSensitive: false)))
             ->when($this->jenis !== '', fn (Builder $query) => $query->where('jenis_ptk', $this->jenis))
             ->when($this->status === 'aktif', fn (Builder $query) => $query->where('aktif', true))
@@ -142,6 +145,7 @@ new #[Layout('admin::layouts.app')] #[Title('Data GTK')] class extends Component
 
         $this->gelarDepan = (string) $this->detail?->gelar_depan;
         $this->gelarBelakang = (string) $this->detail?->gelar_belakang;
+        $this->kodeGuru = (string) $this->detail?->kode_guru;
     }
 
     public function tutup(): void
@@ -174,6 +178,42 @@ new #[Layout('admin::layouts.app')] #[Title('Data GTK')] class extends Component
         unset($this->detail, $this->gtk);
         $this->dispatch('toast', pesan: "Gelar disimpan. Nama lengkap: {$gtk->nama_lengkap}");
     }
+
+    /**
+     * Simpan kode guru (format bebas, maks. 20 karakter). Kosong = hapus kode.
+     * Harus unik di antara GTK aktif lain, tanpa membedakan huruf besar/kecil.
+     */
+    public function simpanKodeGuru(): void
+    {
+        $this->authorize(IzinAdmin::KelolaMaster->value);
+
+        $gtk = Gtk::query()->findOrFail($this->dipilih);
+        $this->kodeGuru = trim($this->kodeGuru);
+
+        $this->validate([
+            'kodeGuru' => ['nullable', 'string', 'max:20', function (string $atribut, ?string $nilai, Closure $gagal) use ($gtk): void {
+                if (blank($nilai)) {
+                    return;
+                }
+
+                $pemilik = Gtk::query()
+                    ->yangAktif()
+                    ->whereKeyNot($gtk->ptk_id)
+                    ->whereNotNull('kode_guru')
+                    ->get(['ptk_id', 'nama', 'gelar_depan', 'gelar_belakang', 'kode_guru'])
+                    ->first(fn (Gtk $lain): bool => mb_strtolower($lain->kode_guru) === mb_strtolower($nilai));
+
+                if ($pemilik !== null) {
+                    $gagal("Kode guru sudah dipakai oleh {$pemilik->nama_lengkap}.");
+                }
+            }],
+        ], attributes: ['kodeGuru' => 'kode guru']);
+
+        $gtk->update(['kode_guru' => $this->kodeGuru !== '' ? $this->kodeGuru : null]);
+
+        unset($this->detail, $this->gtk);
+        $this->dispatch('toast', pesan: $gtk->kode_guru ? "Kode guru {$gtk->kode_guru} disimpan." : 'Kode guru dihapus.');
+    }
 };
 ?>
 
@@ -181,14 +221,14 @@ new #[Layout('admin::layouts.app')] #[Title('Data GTK')] class extends Component
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <h1 class="text-xl font-extrabold tracking-tight text-slate-900">Data GTK</h1>
-            <p class="mt-1 text-sm text-slate-500">Guru dan tenaga kependidikan dari Dapodik. Gelar diisi di sini dan tidak ditimpa sinkron.</p>
+            <p class="mt-1 text-sm text-slate-500">Guru dan tenaga kependidikan dari Dapodik. Gelar dan kode guru diisi di sini dan tidak ditimpa sinkron.</p>
         </div>
         <span class="rounded-full bg-white px-3 py-1 text-sm font-semibold text-slate-600 ring-1 ring-slate-200">{{ number_format($this->gtk->total(), 0, ',', '.') }} GTK</span>
     </div>
 
     <div class="grid gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200/70 md:grid-cols-[1fr_auto_auto]">
         <label class="sr-only" for="cari">Cari GTK</label>
-        <input id="cari" type="search" wire:model.live.debounce.400ms="cari" placeholder="Cari nama, NIP, atau NUPTK..."
+        <input id="cari" type="search" wire:model.live.debounce.400ms="cari" placeholder="Cari nama, NIP, NUPTK, atau kode guru..."
             class="w-full rounded-lg border-0 bg-slate-50 px-3 py-2 text-sm ring-1 ring-slate-200 focus:bg-white focus:ring-2 focus:ring-utama-500 focus:outline-none">
 
         <label class="sr-only" for="jenis">Jenis PTK</label>
@@ -229,6 +269,7 @@ new #[Layout('admin::layouts.app')] #[Title('Data GTK')] class extends Component
                 <table class="min-w-full divide-y divide-slate-100 text-sm">
                     <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
                         <tr>
+                            <th scope="col" class="px-4 py-3">Kode</th>
                             <th scope="col" class="px-4 py-3">Nama</th>
                             <th scope="col" class="px-4 py-3">NIP / NUPTK</th>
                             <th scope="col" class="px-4 py-3">Jenis / Jabatan</th>
@@ -240,6 +281,7 @@ new #[Layout('admin::layouts.app')] #[Title('Data GTK')] class extends Component
                     <tbody class="divide-y divide-slate-100">
                         @foreach ($this->gtk as $item)
                             <tr wire:key="gtk-{{ $item->ptk_id }}" class="hover:bg-slate-50/60">
+                                <td class="whitespace-nowrap px-4 py-3 font-semibold text-slate-700">{{ $item->kode_guru ?? '—' }}</td>
                                 <td class="px-4 py-3">
                                     <p class="font-semibold text-slate-900">{{ $item->nama_lengkap }}</p>
                                     <p class="text-xs text-slate-500">{{ $item->status_kepegawaian ?? '—' }}</p>
@@ -312,6 +354,22 @@ new #[Layout('admin::layouts.app')] #[Title('Data GTK')] class extends Component
                                     class="rounded-lg bg-utama-600 px-4 py-2 text-sm font-semibold text-white hover:bg-utama-700 disabled:opacity-50">
                                     <span wire:loading.remove wire:target="simpanGelar">Simpan gelar</span>
                                     <span wire:loading wire:target="simpanGelar">Menyimpan...</span>
+                                </button>
+                            </form>
+                        </section>
+                        <section class="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200">
+                            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Kode guru (diisi lokal)</h3>
+                            <form wire:submit="simpanKodeGuru" class="mt-3 flex items-start gap-2">
+                                <div class="min-w-0 flex-1">
+                                    <label for="kodeGuru" class="sr-only">Kode guru</label>
+                                    <input id="kodeGuru" type="text" wire:model="kodeGuru" placeholder="Kosongkan untuk menghapus" maxlength="20"
+                                        class="w-full rounded-lg border-0 bg-white px-3 py-2 ring-1 ring-slate-200 focus:ring-2 focus:ring-utama-500 focus:outline-none">
+                                    @error('kodeGuru') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                                </div>
+                                <button type="submit" wire:loading.attr="disabled" wire:target="simpanKodeGuru"
+                                    class="shrink-0 rounded-lg bg-utama-600 px-4 py-2 text-sm font-semibold text-white hover:bg-utama-700 disabled:opacity-50">
+                                    <span wire:loading.remove wire:target="simpanKodeGuru">Simpan kode</span>
+                                    <span wire:loading wire:target="simpanKodeGuru">Menyimpan...</span>
                                 </button>
                             </form>
                         </section>

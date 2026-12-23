@@ -16,11 +16,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Guru dan tenaga kependidikan hasil sinkron getGtk + getPengguna.
- * Kolom gelar_depan dan gelar_belakang diisi lokal dan tidak ditimpa sync.
+ * Kolom gelar_depan, gelar_belakang, dan kode_guru diisi lokal dan tidak ditimpa sync.
  */
 #[Table(name: 'master_gtk', key: 'ptk_id', keyType: 'string', incrementing: false)]
 #[Fillable([
-    'ptk_id', 'ptk_terdaftar_id', 'nama', 'gelar_depan', 'gelar_belakang', 'nik', 'nip',
+    'ptk_id', 'ptk_terdaftar_id', 'nama', 'gelar_depan', 'gelar_belakang', 'kode_guru', 'nik', 'nip',
     'nuptk', 'jenis_kelamin', 'tempat_lahir', 'tanggal_lahir', 'agama', 'jenis_ptk',
     'jabatan_ptk', 'status_kepegawaian', 'pangkat_golongan', 'pendidikan_terakhir',
     'bidang_studi_terakhir', 'ptk_induk', 'tanggal_surat_tugas', 'email', 'email_alternatif',

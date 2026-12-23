@@ -67,6 +67,7 @@ class CetakDokumenTest extends TestCase
             $html = $request['html'];
 
             return str_contains($request->url(), '/accounts/akun-uji/')
+                && ($request['pdfOptions']['landscape'] ?? false) === true
                 && str_contains($html, 'ABSENSI GURU MENGAJAR')
                 && str_contains($html, 'SMK NEGERI 7 PONTIANAK')
                 && substr_count($html, 'data:image/') === 2
