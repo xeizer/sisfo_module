@@ -26,7 +26,7 @@
             </figure>
         @endif
 
-        <div class="kabar-isi mt-10 text-[17px] leading-8 text-slate-700">{!! $berita->isiHtml() !!}</div>
+        <div class="kabar-isi mt-8 rounded-3xl bg-white p-6 text-[17px] leading-8 text-slate-700 shadow-sm ring-1 ring-slate-200/70 sm:p-10">{!! $berita->isiHtml() !!}</div>
 
         <div class="mt-12 border-t border-slate-200 pt-6">
             <a href="{{ route('home.berita') }}" class="text-sm font-bold text-utama-700 hover:text-utama-800">← Kembali ke daftar berita</a>
