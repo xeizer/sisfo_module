@@ -9,12 +9,14 @@ enum DokumenCetak: string
 {
     case AbsensiGuruMengajar = 'absensi-guru-mengajar';
     case BukuPiket = 'buku-piket';
+    case DaftarHadirGuru = 'daftar-hadir-guru';
 
     public function judul(): string
     {
         return match ($this) {
             self::AbsensiGuruMengajar => 'Absensi Guru Mengajar',
             self::BukuPiket => 'Buku Piket Sekolah',
+            self::DaftarHadirGuru => 'Daftar Hadir Guru (bulanan)',
         };
     }
 
@@ -23,6 +25,7 @@ enum DokumenCetak: string
         return match ($this) {
             self::AbsensiGuruMengajar => 'A4 mendatar · Senin–Jumat × jam 1–11 · Ditandatangani Waka Kurikulum',
             self::BukuPiket => 'A4 mendatar · Daftar rombel aktif · Ditandatangani Waka Kurikulum',
+            self::DaftarHadirGuru => 'A4 mendatar · Kolom = hari efektif · Ditandatangani Kepala Sekolah',
         };
     }
 
@@ -33,7 +36,10 @@ enum DokumenCetak: string
      */
     public function penandaTangan(): array
     {
-        return ['waka-kurikulum', 'koordinator-piket'];
+        return match ($this) {
+            self::DaftarHadirGuru => ['kepala-sekolah'],
+            default => ['waka-kurikulum', 'koordinator-piket'],
+        };
     }
 
     public function namaBerkas(): string

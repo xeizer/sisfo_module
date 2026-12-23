@@ -92,6 +92,8 @@ class HakAksesTest extends TestCase
             if ($peran === Peran::TataUsaha) {
                 $izinAdministrasi = array_map(fn (IzinAdministrasi $izin): string => $izin->value, IzinAdministrasi::cases());
                 $this->assertEqualsCanonicalizing([...$izinInformasi, ...$izinAdministrasi], $role->permissions->pluck('name')->all(), 'Role tu hanya mendapat izin berita, pengumuman, dan Administrasi.');
+            } elseif ($peran === Peran::WakaKurikulum) {
+                $this->assertEqualsCanonicalizing([IzinAdministrasi::AksesAdministrasi->value, IzinAdministrasi::KelolaKalender->value], $role->permissions->pluck('name')->all(), 'Role waka-kurikulum hanya mendapat akses Administrasi dan kelola kalender.');
             } elseif ($peran === Peran::WakaHumas) {
                 $this->assertEqualsCanonicalizing($izinInformasi, $role->permissions->pluck('name')->all(), 'Role waka-humas hanya mendapat izin berita dan pengumuman.');
             } elseif ($peran !== Peran::Admin) {

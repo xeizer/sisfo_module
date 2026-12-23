@@ -3,10 +3,11 @@
     $kelompokMenu = [
         ['label' => 'Dokumen', 'menu' => [
             ['label' => 'Dokumen Cetak', 'ikon' => 'printer', 'route' => 'administrasi.beranda'],
+            ['label' => 'Kalender Akademik', 'ikon' => 'calendar', 'route' => 'administrasi.kalender'],
         ]],
         ['label' => 'Pengaturan', 'menu' => [
             ['label' => 'Kop Surat', 'ikon' => 'document-text', 'route' => 'administrasi.kop-surat', 'izin' => \App\Modules\Administrasi\Enums\IzinAdministrasi::KelolaPengaturan->value],
-            ['label' => 'Penanda Tangan', 'ikon' => 'users', 'route' => 'administrasi.penanda-tangan', 'izin' => \App\Modules\Administrasi\Enums\IzinAdministrasi::KelolaPengaturan->value],
+            ['label' => 'Pejabat Sekolah', 'ikon' => 'users', 'route' => 'administrasi.penanda-tangan', 'izin' => \App\Modules\Administrasi\Enums\IzinAdministrasi::KelolaPengaturan->value],
         ]],
         ['label' => 'Sistem', 'menu' => [
             ['label' => 'Aplikasi Lain', 'ikon' => 'squares-2x2', 'anak' => [

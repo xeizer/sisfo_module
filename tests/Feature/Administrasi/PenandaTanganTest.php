@@ -4,6 +4,7 @@ namespace Tests\Feature\Administrasi;
 
 use App\Models\User;
 use App\Modules\Admin\Enums\Peran;
+use App\Modules\Administrasi\Enums\GolonganJabatan;
 use App\Modules\Administrasi\Enums\IzinAdministrasi;
 use App\Modules\Administrasi\Models\PenandaTangan;
 use App\Modules\Master\Models\Gtk;
@@ -30,12 +31,37 @@ class PenandaTanganTest extends TestCase
         return PenandaTangan::query()->where('kode', $kode)->firstOrFail();
     }
 
-    public function test_migration_menyediakan_tiga_jabatan_bawaan(): void
+    public function test_migration_menyediakan_jabatan_bawaan_dengan_golongan(): void
     {
         $this->assertSame(
-            ['kepala-sekolah', 'waka-kurikulum', 'koordinator-piket'],
-            PenandaTangan::query()->orderBy('urutan')->pluck('kode')->all(),
+            [
+                'kepala-sekolah' => 'kepala-sekolah',
+                'waka-kurikulum' => 'waka',
+                'waka-kesiswaan' => 'waka',
+                'waka-humas' => 'waka',
+                'waka-sarpras' => 'waka',
+                'koordinator-piket' => 'lainnya',
+            ],
+            PenandaTangan::query()->orderBy('urutan')->get()->mapWithKeys(fn (PenandaTangan $p): array => [$p->kode => $p->golongan->value])->all(),
         );
+    }
+
+    public function test_golongan_jabatan_tambahan_bisa_diubah_tetapi_jabatan_tetap_tidak(): void
+    {
+        $tambahan = PenandaTangan::factory()->create(['kode' => 'kajur-tjkt', 'jabatan' => 'Kajur TJKT']);
+        $waka = $this->jabatan('waka-kurikulum');
+
+        Livewire::actingAs($this->pengelola())
+            ->test(self::HALAMAN)
+            ->set('golongan.'.$tambahan->id, GolonganJabatan::Kajur->value)
+            ->call('simpanGolongan', $tambahan->id)
+            ->assertDispatched('toast', pesan: 'Golongan Kajur TJKT disimpan.')
+            ->set('golongan.'.$waka->id, GolonganJabatan::Lainnya->value)
+            ->call('simpanGolongan', $waka->id)
+            ->assertSet('golongan.'.$waka->id, GolonganJabatan::Waka->value);
+
+        $this->assertSame(GolonganJabatan::Kajur, $tambahan->fresh()->golongan);
+        $this->assertSame(GolonganJabatan::Waka, $waka->fresh()->golongan);
     }
 
     public function test_memilih_gtk_aktif_sebagai_pejabat(): void
@@ -110,14 +136,16 @@ class PenandaTanganTest extends TestCase
     {
         $komponen = Livewire::actingAs($this->pengelola())
             ->test(self::HALAMAN)
-            ->set('jabatanBaru', 'Waka Kesiswaan')
+            ->set('jabatanBaru', 'Kajur TJKT')
+            ->set('golonganBaru', GolonganJabatan::Kajur->value)
             ->call('tambahJabatan')
             ->assertHasNoErrors()
-            ->set('jabatanBaru', 'waka kesiswaan')
+            ->set('jabatanBaru', 'kajur tjkt')
             ->call('tambahJabatan')
             ->assertHasErrors('jabatanBaru');
 
-        $tambahan = $this->jabatan('waka-kesiswaan');
+        $tambahan = $this->jabatan('kajur-tjkt');
+        $this->assertSame(GolonganJabatan::Kajur, $tambahan->golongan);
         $komponen->call('hapusJabatan', $tambahan->id);
         $this->assertModelMissing($tambahan);
 

@@ -1,5 +1,6 @@
 {{--
     Kerangka bersama PDF Administrasi: A4 mendatar, kop surat (logo base64 + teks), lalu isi dokumen.
+    Dokumen berhalaman banyak mengisi section kopPerHalaman dan memasang _kop sendiri di tiap halaman.
     Semua gambar wajib base64 karena HTML dirender oleh Cloudflare, bukan oleh server sekolah.
 --}}
 <!DOCTYPE html>
@@ -12,7 +13,9 @@
             body { font-family: Arial, Helvetica, sans-serif; font-size: 9pt; margin: 0; color: #000; }
             table.kop { width: 100%; border-collapse: collapse; border-bottom: 4px double #000; margin-bottom: 8px; }
             table.kop td { vertical-align: middle; padding-bottom: 4px; }
-            table.kop img { height: 2.3cm; }
+            .logo { width: 2.3cm; height: 2.3cm; background: no-repeat center / contain; display: inline-block; }
+            @if ($kop['logoKiri']) .logo-kiri { background-image: url('{{ $kop['logoKiri'] }}'); } @endif
+            @if ($kop['logoKanan']) .logo-kanan { background-image: url('{{ $kop['logoKanan'] }}'); } @endif
             h1 { text-align: center; font-size: 12pt; margin: 6px 0; }
             table.g { width: 100%; border-collapse: collapse; table-layout: fixed; }
             table.g td, table.g th { border: 1px solid #000; padding: 2px 4px; }
@@ -24,26 +27,10 @@
         </style>
     </head>
     <body>
-        <table class="kop">
-            <tr>
-                <td style="width: 2.4cm">
-                    @if ($kop['logoKiri'])
-                        <img src="{{ $kop['logoKiri'] }}" alt="">
-                    @endif
-                </td>
-                <td style="text-align: center">
-                    <div style="font-size: 13pt">{{ $kop['baris'][0] }}</div>
-                    <div style="font-size: 18pt; font-weight: bold">{{ $kop['baris'][1] }}</div>
-                    <div style="font-size: 10pt">{{ $kop['baris'][2] }}</div>
-                    <div style="font-size: 10pt; white-space: pre">{{ $kop['baris'][3] }}</div>
-                </td>
-                <td style="width: 2.4cm; text-align: right">
-                    @if ($kop['logoKanan'])
-                        <img src="{{ $kop['logoKanan'] }}" alt="">
-                    @endif
-                </td>
-            </tr>
-        </table>
+        @hasSection('kopPerHalaman')
+        @else
+            @include('administrasi::pdf._kop')
+        @endif
 
         @yield('isi')
     </body>

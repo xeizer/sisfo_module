@@ -38,6 +38,7 @@ class AdministrasiServiceProvider extends ServiceProvider
             ->name('administrasi.')
             ->group(function (): void {
                 Route::livewire('/', 'administrasi::beranda')->name('beranda');
+                Route::livewire('/kalender', 'administrasi::kalender')->name('kalender');
                 Route::livewire('/kop-surat', 'administrasi::kop-surat')->name('kop-surat');
                 Route::livewire('/penanda-tangan', 'administrasi::penanda-tangan')->name('penanda-tangan');
             });

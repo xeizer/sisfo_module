@@ -2,8 +2,14 @@
 
 use App\Modules\Administrasi\Enums\DokumenCetak;
 use App\Modules\Administrasi\Enums\IzinAdministrasi;
+use App\Modules\Administrasi\Enums\KelompokPegawai;
+use App\Modules\Administrasi\Services\HariEfektif;
 use App\Modules\Administrasi\Services\PembuatPdf;
+use App\Modules\Administrasi\Services\SusunanGuru;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -17,6 +23,45 @@ new #[Layout('administrasi::layouts.app')] #[Title('Dokumen Cetak')] class exten
     /** Pakai scan tanda tangan (bila sudah diunggah); bawaan tanda tangan basah. */
     public bool $pakaiScan = false;
 
+    /** Bulan Daftar Hadir Guru (Y-m). */
+    public string $bulan = '';
+
+    /** @var list<string> kelompok pegawai yang dicetak di Daftar Hadir Guru */
+    public array $kelompok = [];
+
+    public function mount(): void
+    {
+        $this->bulan = CarbonImmutable::now(config('sisfo.zona_waktu'))->format('Y-m');
+        $this->kelompok = array_map(fn (KelompokPegawai $k): string => $k->value, KelompokPegawai::cases());
+    }
+
+    /**
+     * Ringkasan hari efektif bulan terpilih, atau null bila bulan tidak sah.
+     *
+     * @return array{jumlah: int, libur: array<string, string>}|null
+     */
+    #[Computed]
+    public function ringkasanBulan(): ?array
+    {
+        $bulan = $this->bulanTerpilih();
+        if ($bulan === null) {
+            return null;
+        }
+
+        $hariEfektif = app(HariEfektif::class);
+
+        return ['jumlah' => count($hariEfektif->dalamBulan($bulan)), 'libur' => $hariEfektif->tanggalLibur($bulan)];
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    #[Computed]
+    public function jumlahPegawai(): array
+    {
+        return app(SusunanGuru::class)->jumlahPerKelompok();
+    }
+
     public function cetak(string $dokumen, PembuatPdf $pembuat): ?StreamedResponse
     {
         $this->authorize(IzinAdministrasi::Cetak->value);
@@ -28,8 +73,24 @@ new #[Layout('administrasi::layouts.app')] #[Title('Dokumen Cetak')] class exten
             return null;
         }
 
+        $opsi = [];
+        $namaBerkas = $jenis->namaBerkas();
+        if ($jenis === DokumenCetak::DaftarHadirGuru) {
+            $this->validate([
+                'bulan' => ['required', 'date_format:Y-m'],
+                'kelompok' => ['required', 'array', 'min:1'],
+                'kelompok.*' => [Rule::enum(KelompokPegawai::class)],
+            ], ['kelompok.required' => 'Pilih minimal satu kelompok.', 'kelompok.min' => 'Pilih minimal satu kelompok.'], ['bulan' => 'bulan']);
+
+            $opsi = [
+                'bulan' => $this->bulanTerpilih(),
+                'kelompok' => array_values(array_filter(KelompokPegawai::cases(), fn (KelompokPegawai $k): bool => in_array($k->value, $this->kelompok, true))),
+            ];
+            $namaBerkas = $jenis->value.'-'.$this->bulan.'.pdf';
+        }
+
         try {
-            $isi = $pembuat->buat($jenis, $this->pakaiScan);
+            $isi = $pembuat->buat($jenis, $this->pakaiScan, $opsi);
         } catch (Throwable $galat) {
             Log::warning('Gagal membuat PDF Administrasi.', ['dokumen' => $jenis->value, 'galat' => $galat::class, 'pesan' => mb_substr($galat->getMessage(), 0, 300)]);
             $this->dispatch('toast', pesan: 'PDF gagal dibuat. Periksa koneksi internet lalu coba lagi beberapa saat.', jenis: 'gagal');
@@ -41,7 +102,16 @@ new #[Layout('administrasi::layouts.app')] #[Title('Dokumen Cetak')] class exten
 
         return response()->streamDownload(function () use ($isi): void {
             echo $isi;
-        }, $jenis->namaBerkas(), ['Content-Type' => 'application/pdf']);
+        }, $namaBerkas, ['Content-Type' => 'application/pdf']);
+    }
+
+    private function bulanTerpilih(): ?CarbonImmutable
+    {
+        if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $this->bulan) !== 1) {
+            return null;
+        }
+
+        return CarbonImmutable::createFromFormat('!Y-m', $this->bulan, config('sisfo.zona_waktu'));
     }
 };
 ?>
@@ -63,7 +133,7 @@ new #[Layout('administrasi::layouts.app')] #[Title('Dokumen Cetak')] class exten
         <p class="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-200">Anda belum punya izin mencetak dokumen. Hubungi admin.</p>
     @endcannot
 
-    <div class="grid gap-4 md:grid-cols-2">
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         @foreach (DokumenCetak::cases() as $dokumen)
             <div wire:key="dokumen-{{ $dokumen->value }}" class="flex flex-col rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/70">
                 <div class="flex items-start gap-3">
@@ -75,6 +145,35 @@ new #[Layout('administrasi::layouts.app')] #[Title('Dokumen Cetak')] class exten
                         <p class="mt-0.5 text-xs text-slate-500">{{ $dokumen->keterangan() }}</p>
                     </div>
                 </div>
+                @if ($dokumen === DokumenCetak::DaftarHadirGuru)
+                    <div class="mt-4 space-y-3 text-sm">
+                        <div>
+                            <label for="bulan-daftar-hadir" class="font-semibold text-slate-800">Bulan</label>
+                            <input id="bulan-daftar-hadir" type="month" wire:model.live="bulan"
+                                class="mt-1 w-full rounded-lg border-0 bg-white px-3 py-2 text-sm ring-1 ring-slate-300 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                            @error('bulan') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                            @if ($ringkasan = $this->ringkasanBulan)
+                                <p class="mt-1 text-xs text-emerald-700">
+                                    {{ $ringkasan['jumlah'] }} hari efektif
+                                    @if ($ringkasan['libur'] !== [])
+                                        · libur: {{ collect(array_keys($ringkasan['libur']))->map(fn (string $t): string => \Carbon\CarbonImmutable::parse($t)->format('j'))->implode(', ') }}
+                                    @endif
+                                </p>
+                            @endif
+                        </div>
+                        <fieldset>
+                            <legend class="font-semibold text-slate-800">Kelompok</legend>
+                            @foreach (KelompokPegawai::cases() as $satuKelompok)
+                                <label wire:key="kelompok-{{ $satuKelompok->value }}" class="mt-1 flex items-center gap-2">
+                                    <input type="checkbox" wire:model="kelompok" value="{{ $satuKelompok->value }}" class="rounded text-emerald-600">
+                                    {{ $satuKelompok->label() }}
+                                    <span class="text-xs text-slate-400">· {{ $this->jumlahPegawai[$satuKelompok->value] ?? 0 }} orang</span>
+                                </label>
+                            @endforeach
+                            @error('kelompok') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                        </fieldset>
+                    </div>
+                @endif
                 @can(IzinAdministrasi::Cetak->value)
                     <button type="button" wire:click="cetak('{{ $dokumen->value }}')" wire:loading.attr="disabled" wire:target="cetak"
                         class="mt-5 inline-flex items-center justify-center gap-2 self-start rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50">

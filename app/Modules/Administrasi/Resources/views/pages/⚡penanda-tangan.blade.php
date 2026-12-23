@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Administrasi\Enums\GolonganJabatan;
 use App\Modules\Administrasi\Enums\IzinAdministrasi;
 use App\Modules\Administrasi\Models\PenandaTangan;
 use App\Modules\Master\Models\Gtk;
@@ -15,10 +16,10 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
 /**
- * Pejabat penanda tangan: tiap jabatan dihubungkan ke GTK aktif (nama, gelar, NIP dari Master),
- * dengan scan tanda tangan + stempel opsional di disk privat.
+ * Pejabat sekolah: tiap jabatan dihubungkan ke GTK aktif (nama, gelar, NIP dari Master),
+ * dengan golongan jabatan (urutan daftar hadir) dan scan tanda tangan + stempel opsional di disk privat.
  */
-new #[Layout('administrasi::layouts.app')] #[Title('Penanda Tangan')] class extends Component
+new #[Layout('administrasi::layouts.app')] #[Title('Pejabat Sekolah')] class extends Component
 {
     use WithFileUploads;
 
@@ -33,12 +34,18 @@ new #[Layout('administrasi::layouts.app')] #[Title('Penanda Tangan')] class exte
     /** @var array<int, TemporaryUploadedFile|null> id penanda tangan => scan baru */
     public array $scan = [];
 
+    /** @var array<int, string> id penanda tangan => golongan */
+    public array $golongan = [];
+
     public string $jabatanBaru = '';
+
+    public string $golonganBaru = 'kajur';
 
     public function mount(): void
     {
         $this->authorize(IzinAdministrasi::KelolaPengaturan->value);
         $this->pilihan = $this->daftar->pluck('ptk_id', 'id')->all();
+        $this->golongan = $this->daftar->mapWithKeys(fn (PenandaTangan $p): array => [$p->id => $p->golongan->value])->all();
     }
 
     /**
@@ -47,7 +54,9 @@ new #[Layout('administrasi::layouts.app')] #[Title('Penanda Tangan')] class exte
     #[Computed]
     public function daftar(): Collection
     {
-        return PenandaTangan::query()->with('gtk')->orderBy('urutan')->orderBy('id')->get();
+        return PenandaTangan::query()->with('gtk')->orderBy('urutan')->orderBy('id')->get()
+            ->sortBy(fn (PenandaTangan $p): array => [$p->golongan->peringkat() ?? 9, $p->urutan, $p->id])
+            ->values();
     }
 
     /**
@@ -71,6 +80,24 @@ new #[Layout('administrasi::layouts.app')] #[Title('Penanda Tangan')] class exte
         $penanda->update(['ptk_id' => $this->pilihan[$id] ?: null]);
         unset($this->daftar);
         $this->dispatch('toast', pesan: 'Pejabat '.$penanda->jabatan.' disimpan.');
+    }
+
+    public function simpanGolongan(int $id): void
+    {
+        $this->authorize(IzinAdministrasi::KelolaPengaturan->value);
+        $penanda = PenandaTangan::query()->findOrFail($id);
+
+        if ($this->jabatanTetap($penanda)) {
+            $this->golongan[$id] = $penanda->golongan->value;
+
+            return;
+        }
+
+        $this->validate(['golongan.'.$id => ['required', Rule::enum(GolonganJabatan::class)]], attributes: ['golongan.'.$id => 'golongan']);
+
+        $penanda->update(['golongan' => $this->golongan[$id]]);
+        unset($this->daftar);
+        $this->dispatch('toast', pesan: 'Golongan '.$penanda->jabatan.' disimpan.');
     }
 
     public function simpanScan(int $id): void
@@ -112,15 +139,18 @@ new #[Layout('administrasi::layouts.app')] #[Title('Penanda Tangan')] class exte
                     $gagal('Jabatan ini sudah ada.');
                 }
             }],
-        ], attributes: ['jabatanBaru' => 'jabatan']);
+            'golonganBaru' => ['required', Rule::enum(GolonganJabatan::class)],
+        ], attributes: ['jabatanBaru' => 'jabatan', 'golonganBaru' => 'golongan']);
 
         $penanda = PenandaTangan::query()->create([
             'kode' => Str::slug($this->jabatanBaru),
             'jabatan' => $this->jabatanBaru,
+            'golongan' => $this->golonganBaru,
             'urutan' => (int) PenandaTangan::query()->max('urutan') + 1,
         ]);
 
         $this->pilihan[$penanda->id] = null;
+        $this->golongan[$penanda->id] = $penanda->golongan->value;
         $this->reset('jabatanBaru');
         unset($this->daftar);
         $this->dispatch('toast', pesan: 'Jabatan '.$penanda->jabatan.' ditambahkan.');
@@ -176,15 +206,17 @@ new #[Layout('administrasi::layouts.app')] #[Title('Penanda Tangan')] class exte
 @endphp
 <div class="space-y-5">
     <div>
-        <h1 class="text-xl font-extrabold tracking-tight text-slate-900">Penanda Tangan</h1>
-        <p class="mt-1 text-sm text-slate-500">Nama, gelar, dan NIP diambil dari Data Master GTK. Jabatan tanpa pejabat dicetak sebagai titik-titik.</p>
+        <h1 class="text-xl font-extrabold tracking-tight text-slate-900">Pejabat Sekolah</h1>
+        <p class="mt-1 text-sm text-slate-500">Nama, gelar, dan NIP diambil dari Data Master GTK. Jabatan tanpa pejabat dicetak sebagai titik-titik.
+            Golongan menentukan urutan di Daftar Hadir Guru: Kepala Sekolah → Waka → Kajur → Wali Kelas (otomatis dari rombel) → guru lain.</p>
     </div>
 
     <div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/70">
-        <table class="w-full min-w-[48rem] text-left text-sm">
+        <table class="w-full min-w-[56rem] text-left text-sm">
             <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                     <th class="px-4 py-3">Jabatan</th>
+                    <th class="px-4 py-3">Golongan</th>
                     <th class="px-4 py-3">Pejabat</th>
                     <th class="px-4 py-3">Scan tanda tangan + stempel</th>
                     <th class="px-4 py-3"></th>
@@ -195,6 +227,17 @@ new #[Layout('administrasi::layouts.app')] #[Title('Penanda Tangan')] class exte
                     @php $pratinjau = $this->pratinjauScan($penanda); @endphp
                     <tr wire:key="penanda-{{ $penanda->id }}" class="align-top">
                         <td class="px-4 py-3 font-semibold text-slate-800">{{ $penanda->jabatan }}</td>
+                        <td class="px-4 py-3">
+                            @if ($this->jabatanTetap($penanda))
+                                <span class="text-xs text-slate-500">{{ $penanda->golongan->label() }}</span>
+                            @else
+                                <select wire:model="golongan.{{ $penanda->id }}" wire:change="simpanGolongan({{ $penanda->id }})" aria-label="Golongan {{ $penanda->jabatan }}" class="{{ $kelasInput }} w-40">
+                                    @foreach (GolonganJabatan::cases() as $pilihanGolongan)
+                                        <option value="{{ $pilihanGolongan->value }}">{{ $pilihanGolongan->label() }}</option>
+                                    @endforeach
+                                </select>
+                            @endif
+                        </td>
                         <td class="px-4 py-3">
                             <div class="flex gap-2">
                                 <select wire:model="pilihan.{{ $penanda->id }}" aria-label="Pejabat {{ $penanda->jabatan }}" class="{{ $kelasInput }}">
@@ -247,11 +290,19 @@ new #[Layout('administrasi::layouts.app')] #[Title('Penanda Tangan')] class exte
         </table>
     </div>
 
-    <form wire:submit="tambahJabatan" class="flex max-w-xl flex-wrap items-start gap-2 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/70">
+    <form wire:submit="tambahJabatan" class="flex max-w-2xl flex-wrap items-start gap-2 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/70">
         <div class="min-w-0 flex-1">
             <label for="jabatan-baru" class="sr-only">Jabatan baru</label>
-            <input id="jabatan-baru" type="text" wire:model="jabatanBaru" maxlength="100" placeholder="Jabatan baru, mis. Waka Kesiswaan" class="{{ $kelasInput }}">
+            <input id="jabatan-baru" type="text" wire:model="jabatanBaru" maxlength="100" placeholder="Jabatan baru, mis. Kajur TJKT" class="{{ $kelasInput }}">
             @error('jabatanBaru') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+        </div>
+        <div>
+            <label for="golongan-baru" class="sr-only">Golongan jabatan baru</label>
+            <select id="golongan-baru" wire:model="golonganBaru" class="{{ $kelasInput }} w-40">
+                @foreach (GolonganJabatan::cases() as $pilihanGolongan)
+                    <option value="{{ $pilihanGolongan->value }}">{{ $pilihanGolongan->label() }}</option>
+                @endforeach
+            </select>
         </div>
         <button type="submit" wire:loading.attr="disabled" wire:target="tambahJabatan"
             class="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-50">

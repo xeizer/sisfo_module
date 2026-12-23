@@ -4,9 +4,11 @@ namespace App\Modules\Administrasi\Services;
 
 use App\Models\Pengaturan;
 use App\Modules\Administrasi\Enums\DokumenCetak;
+use App\Modules\Administrasi\Enums\KelompokPegawai;
 use App\Modules\Administrasi\Models\PenandaTangan;
 use App\Modules\Master\Models\Rombel;
 use App\Modules\Master\Models\Semester;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
 use Spatie\LaravelPdf\Exceptions\CouldNotGeneratePdf;
@@ -26,6 +28,11 @@ class PembuatPdf
 
     /** Lama cache PDF (detik). */
     public const int LAMA_CACHE = 86400;
+
+    /** Baris daftar hadir per halaman, dan maksimum baris di halaman yang memuat tanda tangan. */
+    public const int BARIS_PER_HALAMAN = 14;
+
+    public const int BARIS_DENGAN_TTD = 10;
 
     /** Tinggi maksimum logo/scan di PDF (piksel) agar ukuran berkas kecil. */
     private const int UKURAN_GAMBAR = 300;
@@ -51,14 +58,21 @@ class PembuatPdf
         self::KOP_BARIS_4 => 'Laman: smkn7ptk.sch.id  Pos-el: surat@smkn7ptk.sch.id  NPSN 30107398',
     ];
 
+    public function __construct(
+        private HariEfektif $hariEfektif,
+        private SusunanGuru $susunanGuru,
+    ) {}
+
     /**
      * Isi PDF dokumen (biner).
      *
+     * @param  array{bulan?: CarbonImmutable, kelompok?: list<KelompokPegawai>}  $opsi  khusus Daftar Hadir Guru
+     *
      * @throws CouldNotGeneratePdf bila tetap gagal setelah percobaan ulang
      */
-    public function buat(DokumenCetak $dokumen, bool $pakaiScan = false): string
+    public function buat(DokumenCetak $dokumen, bool $pakaiScan = false, array $opsi = []): string
     {
-        $html = $this->html($dokumen, $pakaiScan);
+        $html = $this->html($dokumen, $pakaiScan, $opsi);
 
         foreach ([0, ...self::JEDA_COBA_ULANG] as $percobaan => $jeda) {
             if ($jeda > 0) {
@@ -83,14 +97,73 @@ class PembuatPdf
 
     /**
      * HTML lengkap dokumen, siap dikirim ke driver PDF.
+     *
+     * @param  array{bulan?: CarbonImmutable, kelompok?: list<KelompokPegawai>}  $opsi
      */
-    public function html(DokumenCetak $dokumen, bool $pakaiScan = false): string
+    public function html(DokumenCetak $dokumen, bool $pakaiScan = false, array $opsi = []): string
     {
         return view('administrasi::pdf.'.$dokumen->value, [
             'kop' => $this->kop(),
             'pejabat' => $this->pejabat($dokumen->penandaTangan(), $pakaiScan),
             'rombel' => $dokumen === DokumenCetak::BukuPiket ? $this->rombelKelas() : [],
+            ...($dokumen === DokumenCetak::DaftarHadirGuru ? $this->dataDaftarHadir($opsi) : []),
         ])->render();
+    }
+
+    /**
+     * Data Daftar Hadir Guru: hari efektif bulan itu dan baris per kelompok, sudah dipotong per halaman.
+     *
+     * @param  array{bulan?: CarbonImmutable, kelompok?: list<KelompokPegawai>}  $opsi
+     * @return array{bulan: CarbonImmutable, tahunPelajaran: string, hari: list<CarbonImmutable>, kelompok: list<array{judul: string, halaman: list<array<int, array{nama: string, nip: ?string}>>}>}
+     */
+    public function dataDaftarHadir(array $opsi): array
+    {
+        $bulan = ($opsi['bulan'] ?? CarbonImmutable::now(config('sisfo.zona_waktu')))->startOfMonth();
+        $kelompok = $opsi['kelompok'] ?? KelompokPegawai::cases();
+        $tahunAwal = $bulan->month >= 7 ? $bulan->year : $bulan->year - 1;
+
+        $daftar = [];
+        foreach ($this->susunanGuru->menurutKelompok($kelompok) as $kode => $baris) {
+            if ($baris === []) {
+                continue;
+            }
+            $daftar[] = [
+                'judul' => KelompokPegawai::from($kode)->judul(),
+                'halaman' => $this->potongHalaman($baris),
+            ];
+        }
+
+        return [
+            'bulan' => $bulan,
+            'tahunPelajaran' => $tahunAwal.'/'.($tahunAwal + 1),
+            'hari' => $this->hariEfektif->dalamBulan($bulan),
+            'kelompok' => $daftar,
+        ];
+    }
+
+    /**
+     * Potong baris per halaman (indeks asli dipertahankan untuk nomor urut). Halaman terakhir
+     * memuat tanda tangan, jadi barisnya dibatasi agar tanda tangan tidak terlempar sendirian;
+     * bila sisa baris terlalu banyak, sisa itu dibagi rata ke dua halaman.
+     *
+     * @template T
+     *
+     * @param  list<T>  $baris
+     * @return list<array<int, T>>
+     */
+    public function potongHalaman(array $baris): array
+    {
+        $halaman = array_chunk($baris, self::BARIS_PER_HALAMAN, true);
+        $terakhir = array_pop($halaman) ?? [];
+
+        if (count($terakhir) > self::BARIS_DENGAN_TTD) {
+            $separuh = (int) ceil(count($terakhir) / 2);
+            $halaman[] = array_slice($terakhir, 0, $separuh, true);
+            $terakhir = array_slice($terakhir, $separuh, null, true);
+        }
+        $halaman[] = $terakhir;
+
+        return $halaman;
     }
 
     /**
