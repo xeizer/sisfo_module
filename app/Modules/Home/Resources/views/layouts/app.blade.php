@@ -19,7 +19,6 @@
         <meta property="og:url" content="{{ $kanonik }}">
         <meta property="og:image" content="{{ $gambar }}">
         <meta name="twitter:card" content="summary_large_image">
-        <link rel="icon" href="{{ \App\Models\Pengaturan::urlLogo() }}">
         <style>
             html { scroll-behavior: smooth; }
             .muncul { opacity: 0; transform: translateY(16px); transition: opacity .6s ease, transform .6s ease; }

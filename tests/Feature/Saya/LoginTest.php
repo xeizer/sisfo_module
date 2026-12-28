@@ -23,6 +23,20 @@ class LoginTest extends TestCase
             ->assertSee('Hubungi admin sekolah');
     }
 
+    public function test_kerangka_halaman_memuat_favicon_ringan(): void
+    {
+        $this->get(self::URL_SAYA.'/login')
+            ->assertOk()
+            ->assertSee('rel="icon" href="'.asset('favicon.ico').'"', false)
+            ->assertSee('href="'.asset('images/ikon-192.png').'"', false)
+            ->assertSee('rel="apple-touch-icon" href="'.asset('apple-touch-icon.png').'"', false);
+
+        foreach (['favicon.ico', 'images/ikon-192.png', 'apple-touch-icon.png'] as $berkas) {
+            $this->assertFileExists(public_path($berkas));
+            $this->assertGreaterThan(0, filesize(public_path($berkas)), $berkas.' kosong.');
+        }
+    }
+
     public function test_tamu_diarahkan_ke_halaman_login(): void
     {
         $this->get(self::URL_SAYA.'/')->assertRedirect(route('saya.login'));

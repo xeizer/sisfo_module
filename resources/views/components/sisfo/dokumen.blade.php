@@ -15,6 +15,10 @@
         <title>{{ $judulPenuh ?? ($title ? $title.' · ' : '').\App\Models\Pengaturan::namaLengkap() }}</title>
         {{ $kepala ?? '' }}
 
+        <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
+        <link rel="icon" type="image/png" href="{{ asset('images/ikon-192.png') }}" sizes="192x192">
+        <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">

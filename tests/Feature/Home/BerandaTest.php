@@ -133,6 +133,14 @@ class BerandaTest extends TestCase
             ->assertDontSee('Jurusan Tanpa Rombel');
     }
 
+    public function test_beranda_memakai_favicon_bersama_bukan_logo_ukuran_penuh(): void
+    {
+        $this->get($this->urlBeranda())
+            ->assertOk()
+            ->assertSee('rel="icon" href="'.asset('favicon.ico').'"', false)
+            ->assertDontSee('rel="icon" href="'.Pengaturan::urlLogo().'"', false);
+    }
+
     public function test_tombol_masuk_untuk_tamu_dan_nama_untuk_pengguna_login(): void
     {
         $this->get($this->urlBeranda())->assertSee(route('saya.login'), false);
