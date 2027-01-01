@@ -93,8 +93,9 @@ class ImporBarangTest extends TestCase
 
         $halaman = Livewire::actingAs($petugas)->test(self::HALAMAN)
             ->set('berkas', $berkas)
-            ->call('baca')
             ->assertHasNoErrors()
+            ->assertSet('berkas', null)
+            ->assertSee('sudah dibaca')
             ->assertSee('UPS 1200VA')
             ->assertSee('2026/03/11')
             ->call('impor')
@@ -132,8 +133,8 @@ class ImporBarangTest extends TestCase
 
         Livewire::actingAs($petugas)->test(self::HALAMAN)
             ->set('berkas', UploadedFile::fake()->create('rekap.csv', 10, 'text/csv'))
-            ->call('baca')
-            ->assertHasErrors('berkas');
+            ->assertHasErrors('berkas')
+            ->assertSet('tokenPratinjau', null);
     }
 
     public function test_templat_impor_bisa_diunduh(): void

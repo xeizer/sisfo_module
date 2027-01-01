@@ -65,6 +65,14 @@ new #[Layout('sarpras::layouts.app')] #[Title('Impor Excel')] class extends Comp
         );
     }
 
+    /**
+     * Berkas langsung dibaca begitu selesai diunggah, sehingga pratinjau muncul tanpa klik tambahan.
+     */
+    public function updatedBerkas(): void
+    {
+        $this->baca(app(PembacaRekapBos::class));
+    }
+
     public function baca(PembacaRekapBos $pembaca): void
     {
         $this->authorize(IzinSarpras::Impor->value);
@@ -262,18 +270,35 @@ new #[Layout('sarpras::layouts.app')] #[Title('Impor Excel')] class extends Comp
         <form wire:submit="baca" class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/70 lg:col-span-2">
             <p class="text-xs font-bold tracking-wider text-slate-400 uppercase">Langkah 2</p>
             <h2 class="mt-1 font-bold text-slate-900">Unggah berkas</h2>
-            <div class="mt-3 flex flex-wrap items-center gap-3">
-                <label for="berkas-impor" class="sr-only">Berkas Excel</label>
-                <input id="berkas-impor" type="file" wire:model="berkas" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                    class="text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-slate-700 hover:file:bg-slate-200">
-                <button type="submit" wire:loading.attr="disabled" wire:target="berkas, baca" @disabled($berkas === null)
-                    class="rounded-lg bg-utama-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-utama-700 disabled:opacity-50">
-                    <span wire:loading.remove wire:target="berkas, baca">Baca berkas</span>
-                    <span wire:loading wire:target="berkas">Mengunggah…</span>
-                    <span wire:loading wire:target="baca">Membaca…</span>
-                </button>
+            <div class="mt-3" x-data="{ unggah: false, persen: 0, gagal: false }"
+                x-on:livewire-upload-start="unggah = true; gagal = false; persen = 0"
+                x-on:livewire-upload-progress="persen = $event.detail.progress"
+                x-on:livewire-upload-finish="unggah = false; $refs.masukan.value = ''"
+                x-on:livewire-upload-error="unggah = false; gagal = true; $refs.masukan.value = ''"
+                x-on:livewire-upload-cancel="unggah = false; $refs.masukan.value = ''">
+                <div class="flex flex-wrap items-center gap-3">
+                    <label for="berkas-impor" class="sr-only">Berkas Excel</label>
+                    <input id="berkas-impor" x-ref="masukan" type="file" wire:model="berkas" x-bind:disabled="unggah" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                        class="text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-utama-600 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-utama-700 disabled:opacity-50">
+                    @if ($berkas !== null)
+                        <button type="submit" wire:loading.attr="disabled" wire:target="berkas, baca"
+                            class="rounded-lg bg-utama-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-utama-700 disabled:opacity-50">
+                            <span wire:loading.remove wire:target="baca">Baca ulang</span>
+                            <span wire:loading wire:target="baca">Membaca…</span>
+                        </button>
+                    @endif
+                </div>
+                <p class="mt-2 text-sm font-medium text-utama-700" wire:loading wire:target="berkas" role="status">
+                    <span x-text="unggah ? 'Mengunggah… ' + persen + '%' : 'Membaca berkas…'">Memproses…</span>
+                </p>
+                <p class="mt-2 text-sm text-rose-600" x-show="gagal" x-cloak role="alert">Unggahan gagal. Periksa koneksi, lalu pilih berkas lagi.</p>
+                @error('berkas') <p class="mt-2 text-sm text-rose-600" role="alert">{{ $message }}</p> @enderror
+                @if ($namaBerkas !== null)
+                    <p class="mt-2 text-sm text-emerald-700" wire:loading.remove wire:target="berkas">✓ <b>{{ $namaBerkas }}</b> sudah dibaca, lihat pratinjau di bawah. Pilih berkas lain untuk mengganti.</p>
+                @else
+                    <p class="mt-2 text-sm text-slate-500" wire:loading.remove wire:target="berkas" x-show="! gagal">Pilih berkas .xlsx; pratinjau muncul otomatis setelah terunggah.</p>
+                @endif
             </div>
-            @error('berkas') <p class="mt-2 text-sm text-rose-600">{{ $message }}</p> @enderror
             <p class="mt-2 text-xs text-slate-500">Hanya .xlsx, maks. 5 MB, maks. {{ \App\Modules\Sarpras\Services\PembacaRekapBos::BATAS_BARIS }} barang. Berkas dihapus dari server setelah dibaca.</p>
         </form>
     </div>
