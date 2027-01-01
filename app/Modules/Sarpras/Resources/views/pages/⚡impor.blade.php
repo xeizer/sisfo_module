@@ -137,10 +137,9 @@ new #[Layout('sarpras::layouts.app')] #[Title('Impor Excel')] class extends Comp
             return;
         }
 
-        $jenis = $this->jenisBawaan;
         $unit = 0;
 
-        DB::transaction(function () use ($siap, $pencatat, $jenis, &$unit): void {
+        DB::transaction(function () use ($siap, $pencatat, &$unit): void {
             foreach ($siap as $satu) {
                 $tanggal = $satu['tanggal'] ?? $satu['pilihanTanggal'][$this->pilihanTanggal[$satu['baris']]];
                 $kategori = $satu['kategori_id'];
@@ -151,7 +150,7 @@ new #[Layout('sarpras::layouts.app')] #[Title('Impor Excel')] class extends Comp
                 $barang = $pencatat->simpanBaru([
                     ...$satu['data'],
                     'tanggal_perolehan' => $tanggal,
-                    'jenis' => $jenis,
+                    'jenis' => $satu['jenis'] ?? $this->jenisBawaan,
                     'pencatatan' => $satu['pencatatan'] ?? $this->pencatatanBawaan,
                 ], array_values(array_unique($kategori)), $satu['lokasi_id'], KondisiBarang::Baik, auth()->user());
 
@@ -253,7 +252,7 @@ new #[Layout('sarpras::layouts.app')] #[Title('Impor Excel')] class extends Comp
         <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/70">
             <p class="text-xs font-bold tracking-wider text-slate-400 uppercase">Langkah 1</p>
             <h2 class="mt-1 font-bold text-slate-900">Unduh templat</h2>
-            <p class="mt-1 text-sm text-slate-500">Kolom sama dengan rekap BOS, ditambah kolom opsional <b>Lokasi</b>, <b>Kategori</b> (pisah koma), dan <b>Pencatatan</b> (Per unit/Kolektif). Tulis tanggal sebagai <b>YYYY/MM/DD</b>.</p>
+            <p class="mt-1 text-sm text-slate-500">Kolom sama dengan rekap BOS, ditambah kolom opsional <b>Lokasi</b>, <b>Kategori</b> (pisah koma), <b>Jenis</b> (Modal/Habis Pakai), dan <b>Pencatatan</b> (Per unit/Kolektif). Tulis tanggal sebagai <b>YYYY/MM/DD</b>.</p>
             <button type="button" wire:click="unduhTemplat" wire:loading.attr="disabled" wire:target="unduhTemplat" class="mt-3 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-50">
                 <span wire:loading.remove wire:target="unduhTemplat">Unduh templat .xlsx</span>
                 <span wire:loading wire:target="unduhTemplat">Menyiapkan…</span>
@@ -325,6 +324,9 @@ new #[Layout('sarpras::layouts.app')] #[Title('Impor Excel')] class extends Comp
                                 <td class="px-3 py-2">
                                     <b class="text-slate-900">{{ $baris['data']['nama_spesifik'] ?? $baris['data']['nama_barang'] }}</b>
                                     @if ($baris['data']['merk']) <span class="text-slate-500">· {{ $baris['data']['merk'] }}</span> @endif
+                                    @if ($baris['jenis'] ?? null)
+                                        <span class="ml-1 rounded-full bg-slate-100 px-1.5 text-[10px] font-semibold text-slate-600">{{ JenisBarang::from($baris['jenis'])->label() }}</span>
+                                    @endif
                                     <p class="font-mono text-[11px] text-slate-400">{{ $baris['data']['kode_barang'] ?? '—' }} · {{ $baris['data']['nomor_bast'] ?? 'tanpa BAST' }}</p>
                                 </td>
                                 <td class="px-3 py-2">
@@ -370,7 +372,7 @@ new #[Layout('sarpras::layouts.app')] #[Title('Impor Excel')] class extends Comp
 
             <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 p-4">
                 <div class="flex flex-wrap gap-4 text-sm">
-                    <label class="flex items-center gap-2">Jenis:
+                    <label class="flex items-center gap-2">Jenis bila kolom kosong:
                         <select wire:model="jenisBawaan" class="{{ $kelasPilih }}">
                             @foreach (JenisBarang::cases() as $pilihan)
                                 <option value="{{ $pilihan->value }}">{{ $pilihan->label() }}</option>
@@ -404,7 +406,7 @@ new #[Layout('sarpras::layouts.app')] #[Title('Impor Excel')] class extends Comp
                 </div>
             </div>
             @error('pilihanTanggal') <p class="border-t border-slate-100 px-4 py-3 text-sm text-rose-600">{{ $message }}</p> @enderror
-            <p class="border-t border-slate-100 px-4 py-3 text-xs text-slate-500">Kunci anti-dobel: <b>Nomor BAST + Kode Barang + Nama Spesifik</b>. Pencatatan "Habis Pakai" selalu kolektif. Total Harga di Excel tidak dipakai; sistem menghitung harga × jumlah.</p>
+            <p class="border-t border-slate-100 px-4 py-3 text-xs text-slate-500">Kunci anti-dobel: <b>Nomor BAST + Kode Barang + Nama Spesifik</b>. Barang "Habis Pakai" selalu kolektif. Total Harga di Excel tidak dipakai; sistem menghitung harga × jumlah.</p>
         </div>
     @endif
 </div>

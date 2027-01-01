@@ -3,6 +3,7 @@
 namespace App\Modules\Sarpras\Services;
 
 use App\Modules\Sarpras\Enums\CaraPencatatan;
+use App\Modules\Sarpras\Enums\JenisBarang;
 use App\Modules\Sarpras\Enums\SumberDana;
 use App\Modules\Sarpras\Models\Barang;
 use App\Modules\Sarpras\Models\Kategori;
@@ -48,6 +49,7 @@ class PembacaRekapBos
         'lokasi' => 'lokasi', 'lokasipenyimpanan' => 'lokasi',
         'kategori' => 'kategori',
         'pencatatan' => 'pencatatan',
+        'jenis' => 'jenis', 'jenisbarang' => 'jenis',
     ];
 
     /** Panjang maksimal kolom teks (sama dengan migration). */
@@ -57,7 +59,7 @@ class PembacaRekapBos
     ];
 
     /**
-     * @return list<array{baris: int, data: array<string, mixed>, tanggal: ?string, pilihanTanggal: ?array{asli: string, tukar: string}, lokasi_id: ?int, lokasi: ?string, kategori_id: list<int>, pencatatan: ?string, galat: list<string>, peringatan: list<string>, dobel: bool}>
+     * @return list<array{baris: int, data: array<string, mixed>, tanggal: ?string, pilihanTanggal: ?array{asli: string, tukar: string}, lokasi_id: ?int, lokasi: ?string, kategori_id: list<int>, pencatatan: ?string, jenis: ?string, galat: list<string>, peringatan: list<string>, dobel: bool}>
      *
      * @throws RuntimeException bila berkas tidak terbaca atau tidak memuat judul kolom rekap
      */
@@ -201,6 +203,16 @@ class PembacaRekapBos
                 }
             }
 
+            $teksJenis = $teks('jenis');
+            $jenis = match ($this->normalkan($teksJenis)) {
+                'modal', 'barangmodal' => JenisBarang::Modal->value,
+                'habispakai', 'baranghabispakai', 'bhp' => JenisBarang::HabisPakai->value,
+                default => null,
+            };
+            if ($teksJenis !== null && $jenis === null) {
+                $peringatan[] = "Jenis \"{$teksJenis}\" tidak dikenal, dipakai jenis bawaan.";
+            }
+
             $pencatatan = match ($this->normalkan($ambil('pencatatan'))) {
                 'perunit', 'satuan' => CaraPencatatan::PerUnit->value,
                 'kolektif' => CaraPencatatan::Kolektif->value,
@@ -222,6 +234,7 @@ class PembacaRekapBos
                 'lokasi' => $namaLokasi,
                 'kategori_id' => array_values(array_unique($idKategori)),
                 'pencatatan' => $pencatatan,
+                'jenis' => $jenis,
                 'galat' => $galat,
                 'peringatan' => $peringatan,
                 'dobel' => $dobel,

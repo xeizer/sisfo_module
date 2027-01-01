@@ -27,7 +27,7 @@ class TemplatImpor implements FromArray, ShouldAutoSize, WithColumnFormatting, W
         return [
             'No.', 'NPSN', 'Kode Lokasi', 'Nomor BAST', 'Tanggal BAST', 'Nama Penyedia', 'Sumber', 'Kode Barang',
             'Nama Barang', 'Nama Spesifik', 'Spesifikasi', 'Merk', 'Warna', 'Bahan', 'Harga Satuan', 'Jumlah', 'Satuan',
-            'Total Harga', 'Keterangan', 'Lokasi', 'Kategori', 'Pencatatan',
+            'Total Harga', 'Keterangan', 'Lokasi', 'Kategori', 'Jenis', 'Pencatatan',
         ];
     }
 
@@ -39,7 +39,7 @@ class TemplatImpor implements FromArray, ShouldAutoSize, WithColumnFormatting, W
         return [[
             1, $this->npsn, $this->kodeLokasi, 'CONTOH/INV/001', '2026/02/26', 'Nama Toko', 'BOS Reguler', '1.3.2.06.01.01.048',
             'Uninterruptible Power Supply (UPS)', 'UPS', '1300 VA 220 VAC', 'ICA', 'Hitam', 'Besi', 3500000, 15, 'Unit',
-            52500000, 'Hapus baris contoh ini sebelum impor', 'Lab TKJ', 'Elektronik, Komputer & TIK', 'Per unit',
+            52500000, 'Hapus baris contoh ini sebelum impor', 'Lab TKJ', 'Elektronik, Komputer & TIK', 'Modal', 'Per unit',
         ]];
     }
 

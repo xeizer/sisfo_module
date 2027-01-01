@@ -4,6 +4,8 @@ namespace Tests\Feature\Sarpras;
 
 use App\Models\User;
 use App\Modules\Admin\Enums\Peran;
+use App\Modules\Sarpras\Enums\CaraPencatatan;
+use App\Modules\Sarpras\Enums\JenisBarang;
 use App\Modules\Sarpras\Models\Barang;
 use App\Modules\Sarpras\Models\Kategori;
 use App\Modules\Sarpras\Models\Lokasi;
@@ -31,15 +33,15 @@ class ImporBarangTest extends TestCase
         $buku = new Spreadsheet;
         $lembar = $buku->getActiveSheet();
         $lembar->setCellValue('A1', 'REKAP BELANJA MODAL');
-        $lembar->fromArray(['No', 'Nomor BAST', 'Tanggal BAST', 'Nama Penyedia', 'Sumber', 'Kode Barang', 'Nama Barang', 'Nama Spesifik', 'Merk', 'Harga Satuan', 'Jumlah', 'Satuan', 'Total Harga', 'Lokasi', 'Kategori'], null, 'A3');
-        $lembar->fromArray([1, 'BAST/UJI/1', '2026/02/26', 'CV Uji', 'BOS', '1.3.2.10.02', 'UPS', 'UPS 1200VA', 'Merk A', 3500000, 3, 'unit', 10500000, 'Lab Uji', 'Elektronik'], null, 'A4');
+        $lembar->fromArray(['No', 'Nomor BAST', 'Tanggal BAST', 'Nama Penyedia', 'Sumber', 'Kode Barang', 'Nama Barang', 'Nama Spesifik', 'Merk', 'Harga Satuan', 'Jumlah', 'Satuan', 'Total Harga', 'Lokasi', 'Kategori', 'Jenis'], null, 'A3');
+        $lembar->fromArray([1, 'BAST/UJI/1', '2026/02/26', 'CV Uji', 'BOS', '1.3.2.10.02', 'UPS', 'UPS 1200VA', 'Merk A', 3500000, 3, 'unit', 10500000, 'Lab Uji', 'Elektronik', 'sembarang'], null, 'A4');
         $lembar->fromArray([2, 'BAST/UJI/2', null, 'CV Uji', 'BOS', '1.3.2.05.01', 'Kipas Angin', null, null, 'Rp 1.000.000', 2, 'Unit', null, null, null], null, 'A5');
         $lembar->setCellValue('C5', TanggalExcel::PHPToExcel(new \DateTimeImmutable('2026-11-03')));
         $lembar->fromArray([3, 'BAST/LAMA', '26/02/2026', 'CV Uji', 'BOS', '1.3.2.10.02', 'Printer', 'Printer Lama', null, 2000000, 1, 'Unit', 2000000, null, null], null, 'A6');
         $lembar->fromArray([4, 'BAST/UJI/3', 'bukan tanggal', 'CV Uji', 'BOS', null, 'Meja', null, null, 500000, 1, 'Unit', 500000, null, null], null, 'A7');
-        $lembar->setCellValue('G8', null);
-        $lembar->setCellValue('J8', 'TOTAL');
-        $lembar->setCellValue('M8', '=SUM(M4:M7)');
+        $lembar->fromArray([5, 'BAST/UJI/4', '2026/03/01', 'CV Uji', 'BOS', null, 'Kertas HVS', 'Kertas A4', null, 50000, 20, 'Rim', 1000000, null, 'ATK', 'Habis Pakai'], null, 'A8');
+        $lembar->setCellValue('J9', 'TOTAL');
+        $lembar->setCellValue('M9', '=SUM(M4:M8)');
         $lembar->setCellValue('B10', 'Kepala Sekolah');
 
         $jalur = tempnam(sys_get_temp_dir(), 'rekap').'.xlsx';
@@ -61,7 +63,7 @@ class ImporBarangTest extends TestCase
 
         $baris = collect(app(PembacaRekapBos::class)->baca($this->buatRekap()))->keyBy('baris');
 
-        $this->assertSame([4, 5, 6, 7], $baris->keys()->all(), 'Baris total dan tanda tangan harus dilewati.');
+        $this->assertSame([4, 5, 6, 7, 8], $baris->keys()->all(), 'Baris total dan tanda tangan harus dilewati.');
 
         $this->assertSame('2026-02-26', $baris[4]['tanggal']);
         $this->assertSame('Unit', $baris[4]['data']['satuan']);
@@ -77,6 +79,10 @@ class ImporBarangTest extends TestCase
         $this->assertSame('2026-02-26', $baris[6]['tanggal'], 'Teks DD/MM/YYYY lama tetap terbaca.');
 
         $this->assertNotEmpty($baris[7]['galat']);
+
+        $this->assertNull($baris[4]['jenis']);
+        $this->assertStringContainsString('sembarang', implode(' ', $baris[4]['peringatan']), 'Jenis yang tidak dikenal harus diberi peringatan.');
+        $this->assertSame('habis_pakai', $baris[8]['jenis']);
     }
 
     public function test_impor_lewat_halaman_setelah_memilih_tanggal_ambigu(): void
@@ -109,7 +115,14 @@ class ImporBarangTest extends TestCase
         $kipas = Barang::query()->where('nama_barang', 'Kipas Angin')->firstOrFail();
         $this->assertSame('2026-03-11', $kipas->tanggal_perolehan->toDateString());
 
-        $this->assertSame(3, Barang::query()->count(), 'Baris dobel dan baris galat tidak diimpor.');
+        $this->assertSame(JenisBarang::Modal, $ups->jenis, 'Jenis tidak dikenal memakai jenis bawaan.');
+
+        $kertas = Barang::query()->where('nama_barang', 'Kertas HVS')->firstOrFail();
+        $this->assertSame(JenisBarang::HabisPakai, $kertas->jenis);
+        $this->assertSame(CaraPencatatan::Kolektif, $kertas->pencatatan);
+        $this->assertSame([20], $kertas->unit()->pluck('jumlah')->all());
+
+        $this->assertSame(4, Barang::query()->count(), 'Baris dobel dan baris galat tidak diimpor.');
         $this->assertSame(5, (int) Unit::query()->whereHas('barang', fn ($q) => $q->whereIn('nomor_bast', ['BAST/UJI/1', 'BAST/UJI/2']))->sum('jumlah'));
     }
 
