@@ -422,8 +422,18 @@ new #[Layout('sarpras::layouts.app')] #[Title('Impor Excel')] class extends Comp
                 </div>
                 <div class="flex items-center gap-2">
                     <button type="button" wire:click="batal" class="rounded-lg px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">Batal</button>
-                    <button type="button" wire:click="impor" wire:loading.attr="disabled" wire:target="impor" @disabled($siap->isEmpty() || ($jumlahStatus['periksa'] ?? 0) > 0)
-                        wire:confirm="Impor {{ $siap->count() }} barang ({{ $siap->sum(fn ($b) => $b['data']['jumlah']) }} unit)?"
+                    <button type="button" wire:loading.attr="disabled" wire:target="impor" @disabled($siap->isEmpty() || ($jumlahStatus['periksa'] ?? 0) > 0)
+                        x-on:click="$dispatch('konfirmasi', {
+                            judul: 'Impor dari Excel?',
+                            pesan: @js('Barang dari '.$namaBerkas.' akan disimpan. Tiap unit mendapat kode inventaris baru; nomor yang sudah terpakai tidak bisa dipakai ulang.'),
+                            tombol: 'Ya, impor',
+                            rincian: @js([
+                                ['Barang', number_format($siap->count(), 0, ',', '.')],
+                                ['Unit', number_format($siap->sum(fn ($b) => $b['data']['jumlah']), 0, ',', '.')],
+                                ['Nilai', $rupiah($siap->sum(fn ($b) => $b['data']['harga_satuan'] * $b['data']['jumlah']))],
+                            ]),
+                            aksi: () => $wire.impor(),
+                        })"
                         class="rounded-lg bg-utama-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-utama-700 disabled:opacity-50">
                         <span wire:loading.remove wire:target="impor">Impor {{ $siap->count() }} barang</span>
                         <span wire:loading wire:target="impor">Mengimpor…</span>

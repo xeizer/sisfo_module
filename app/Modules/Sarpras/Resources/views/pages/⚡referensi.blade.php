@@ -225,7 +225,15 @@ new #[Layout('sarpras::layouts.app')] #[Title('Kategori & Lokasi')] class extend
                                     @if ($bolehKelola)
                                         <button type="button" wire:click="bukaForm('kategori', {{ $kategori->id }})" class="font-semibold text-utama-700 hover:underline">Ubah</button>
                                         @if ($kategori->barang_count === 0)
-                                            <button type="button" wire:click="hapus('kategori', {{ $kategori->id }})" wire:confirm="Hapus kategori &quot;{{ $kategori->nama }}&quot;?" class="ml-2 font-semibold text-rose-700 hover:underline">Hapus</button>
+                                            <button type="button" wire:loading.attr="disabled" wire:target="hapus('kategori', {{ $kategori->id }})"
+                                                x-on:click="$dispatch('konfirmasi', {
+                                                    judul: 'Hapus kategori?',
+                                                    pesan: @js('Kategori "'.$kategori->nama.'" akan dihapus. Tindakan ini tidak bisa dibatalkan.'),
+                                                    tombol: 'Ya, hapus',
+                                                    bahaya: true,
+                                                    aksi: () => $wire.hapus('kategori', {{ $kategori->id }}),
+                                                })"
+                                                class="ml-2 font-semibold text-rose-700 hover:underline disabled:opacity-50">Hapus</button>
                                         @endif
                                     @endif
                                 </td>
@@ -265,7 +273,15 @@ new #[Layout('sarpras::layouts.app')] #[Title('Kategori & Lokasi')] class extend
                                     @if ($bolehKelola)
                                         <button type="button" wire:click="bukaForm('lokasi', {{ $lokasi->id }})" class="font-semibold text-utama-700 hover:underline">Ubah</button>
                                         @if ($lokasi->unit_count === 0)
-                                            <button type="button" wire:click="hapus('lokasi', {{ $lokasi->id }})" wire:confirm="Hapus lokasi &quot;{{ $lokasi->nama }}&quot;?" class="ml-2 font-semibold text-rose-700 hover:underline">Hapus</button>
+                                            <button type="button" wire:loading.attr="disabled" wire:target="hapus('lokasi', {{ $lokasi->id }})"
+                                                x-on:click="$dispatch('konfirmasi', {
+                                                    judul: 'Hapus lokasi?',
+                                                    pesan: @js('Lokasi "'.$lokasi->nama.'" akan dihapus. Tindakan ini tidak bisa dibatalkan.'),
+                                                    tombol: 'Ya, hapus',
+                                                    bahaya: true,
+                                                    aksi: () => $wire.hapus('lokasi', {{ $lokasi->id }}),
+                                                })"
+                                                class="ml-2 font-semibold text-rose-700 hover:underline disabled:opacity-50">Hapus</button>
                                         @endif
                                     @endif
                                 </td>

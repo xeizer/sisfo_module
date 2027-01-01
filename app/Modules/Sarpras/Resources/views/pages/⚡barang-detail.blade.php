@@ -262,7 +262,14 @@ new #[Layout('sarpras::layouts.app')] #[Title('Detail Barang')] class extends Co
         @if ($bolehKelola)
             <div class="flex gap-2">
                 @if ($ringkasan['semuaBersih'])
-                    <button type="button" wire:click="hapusBarang" wire:confirm="Hapus barang ini beserta semua unitnya? Gunakan hanya untuk salah input." wire:loading.attr="disabled" wire:target="hapusBarang"
+                    <button type="button" wire:loading.attr="disabled" wire:target="hapusBarang"
+                        x-on:click="$dispatch('konfirmasi', {
+                            judul: 'Hapus barang?',
+                            pesan: @js('"'.$barang->nama_tampil.'" beserta '.$ringkasan['aktif'].' unitnya akan dihapus. Gunakan hanya untuk salah input; barang yang tidak dipakai lagi cukup ditandai Dihapuskan.'),
+                            tombol: 'Ya, hapus',
+                            bahaya: true,
+                            aksi: () => $wire.hapusBarang(),
+                        })"
                         class="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-rose-700 shadow-sm ring-1 ring-rose-200 hover:bg-rose-50 disabled:opacity-50">Hapus barang</button>
                 @endif
                 <a href="{{ route('sarpras.barang.ubah', $barang) }}" wire:navigate class="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-300 hover:bg-slate-50">Ubah data pengadaan</a>
@@ -339,8 +346,16 @@ new #[Layout('sarpras::layouts.app')] #[Title('Detail Barang')] class extends Co
                             <option value="{{ $pilihan->value }}">→ {{ $pilihan->label() }}</option>
                         @endforeach
                     </select>
-                    <button type="button" wire:click="terapkanMassal" wire:loading.attr="disabled" wire:target="terapkanMassal" @disabled(count($dipilih) === 0)
-                        @if ($massalStatus === 'dihapuskan') wire:confirm="Tandai {{ count($dipilih) }} unit sebagai Dihapuskan?" @endif
+                    <button type="button" wire:loading.attr="disabled" wire:target="terapkanMassal" @disabled(count($dipilih) === 0)
+                        x-on:click="$wire.massalStatus === 'dihapuskan'
+                            ? $dispatch('konfirmasi', {
+                                judul: 'Tandai ' + $wire.dipilih.length + ' unit dihapuskan?',
+                                pesan: 'Unit yang dipilih ditandai Dihapuskan dan tidak dihitung sebagai aset aktif. Datanya tetap tersimpan dan bisa diaktifkan lagi.',
+                                tombol: 'Ya, tandai dihapuskan',
+                                bahaya: true,
+                                aksi: () => $wire.terapkanMassal(),
+                            })
+                            : $wire.terapkanMassal()"
                         class="rounded-lg bg-utama-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-utama-700 disabled:opacity-50">
                         <span wire:loading.remove wire:target="terapkanMassal">Terapkan</span>
                         <span wire:loading wire:target="terapkanMassal">Menerapkan…</span>

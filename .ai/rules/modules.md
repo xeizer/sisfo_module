@@ -20,3 +20,9 @@ Semua notifikasi (berhasil, peringatan, gagal) ditampilkan lewat toast bersama, 
 Dari Livewire: `$this->dispatch('toast', pesan: '...')`; tambahkan `jenis: 'peringatan'` atau `jenis: 'gagal'` untuk kondisi yang perlu perhatian atau kegagalan (keduanya tetap tampil sampai ditutup). Dari Alpine: `$dispatch('toast', { pesan: '...' })`. Setelah redirect: flash session `status`, `peringatan`, atau `gagal`.
 Toast sudah terpasang otomatis lewat `<x-sisfo.dokumen>` di semua halaman ber-Livewire; jangan memasangnya lagi di layout modul, jangan membuat komponen toast sendiri, dan jangan menambah properti `$pesan` beserta kotak pesannya.
 Yang tetap di dalam halaman karena berupa data atau aksi, bukan notifikasi: galat validasi per isian, tabel/daftar hasil (mis. password akun baru, ringkasan sinkron, riwayat), keadaan kosong, dan panel yang memuat tombol tindak lanjut (mis. rem pengaman sinkron).
+
+## Konfirmasi memakai dialog bersama
+Aksi yang perlu konfirmasi (hapus, impor, aksi massal yang tidak bisa dibatalkan) memakai dialog bersama `<x-sisfo.konfirmasi>` yang sudah terpasang otomatis lewat `<x-sisfo.dokumen>`; jangan memasangnya lagi dan jangan membuat modal konfirmasi sendiri.
+Pemakaian dari tombol di dalam komponen Livewire: `x-on:click="$dispatch('konfirmasi', { judul: '...', pesan: @js($teks), tombol: 'Ya, hapus', bahaya: true, rincian: [['Label', 'Nilai']], aksi: () => $wire.metode(arg) })"`; tombolnya tetap memakai `wire:loading.attr="disabled"` dengan `wire:target` metode tersebut. Teks dinamis wajib lewat `@js()`; dialog menampilkannya sebagai teks biasa, bukan HTML.
+`bahaya: true` untuk aksi yang menghapus atau menonaktifkan data (tombol merah). Dialog hanya kenyamanan: izin dan validasi tetap diperiksa di server.
+Jangan memakai `wire:confirm` untuk konfirmasi baru. Pemakaian lama di Admin dan Administrasi diganti bertahap; modul yang sudah bersih (Sarpras) dijaga tes `tests/Feature/KonfirmasiTest.php`.
