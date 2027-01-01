@@ -178,8 +178,15 @@ new #[Layout('administrasi::layouts.app')] #[Title('Kop Surat')] class extends C
                     <span wire:loading wire:target="{{ $properti }}" class="text-xs text-slate-500">Mengunggah...</span>
                     @error($properti) <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                     @if (filled(\App\Models\Pengaturan::ambil($posisi === 'kiri' ? PembuatPdf::KOP_LOGO_KIRI : PembuatPdf::KOP_LOGO_KANAN)))
-                        <button type="button" wire:click="hapusLogo('{{ $posisi }}')" wire:confirm="Kembalikan {{ strtolower($label) }} ke bawaan?"
-                            class="mt-2 text-xs font-semibold text-rose-700 hover:underline">Kembalikan ke bawaan</button>
+                        <button type="button" wire:loading.attr="disabled" wire:target="hapusLogo('{{ $posisi }}')"
+                            x-on:click="$dispatch('konfirmasi', {
+                                judul: 'Kembalikan ke bawaan?',
+                                pesan: @js(ucfirst(strtolower($label)).' unggahan dihapus dan kop kembali memakai logo bawaan.'),
+                                tombol: 'Ya, kembalikan',
+                                bahaya: true,
+                                aksi: () => $wire.hapusLogo('{{ $posisi }}'),
+                            })"
+                            class="mt-2 text-xs font-semibold text-rose-700 hover:underline disabled:opacity-50">Kembalikan ke bawaan</button>
                     @endif
                 </div>
             @endforeach

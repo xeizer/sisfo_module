@@ -157,8 +157,14 @@ new #[Layout('admin::layouts.app')] #[Title('Akun GTK')] class extends Component
             <h1 class="text-xl font-extrabold tracking-tight text-slate-900">Akun GTK</h1>
             <p class="mt-1 text-sm text-slate-500">Username memakai NIP. GTK tanpa NIP memakai nama tanpa gelar dan spasi.</p>
         </div>
-        <button type="button" wire:click="buatSemua"
-            wire:confirm="Buat akun untuk {{ $this->jumlahBelumPunya }} GTK yang belum punya akun? GTK dengan dua email memakai email utama."
+        <button type="button"
+            x-on:click="$dispatch('konfirmasi', {
+                judul: 'Buat akun GTK?',
+                pesan: 'Akun dibuat untuk GTK yang belum punya akun; GTK dengan dua email memakai email utama. Password awal tampil sekali setelah selesai.',
+                tombol: 'Ya, buat akun',
+                rincian: @js([['GTK', (string) $this->jumlahBelumPunya]]),
+                aksi: () => $wire.buatSemua(),
+            })"
             wire:loading.attr="disabled" wire:target="buatSemua" @disabled($this->jumlahBelumPunya === 0)
             class="rounded-xl bg-utama-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-utama-700 disabled:cursor-not-allowed disabled:opacity-50">
             <span wire:loading.remove wire:target="buatSemua">Buat akun semua yang belum punya ({{ $this->jumlahBelumPunya }})</span>

@@ -165,8 +165,14 @@ new #[Layout('admin::layouts.app')] #[Title('Akun Siswa')] class extends Compone
 
         @if ($this->rombelTerpilih)
             @php $jumlahBelum = $this->daftarSiswa->count() - count($this->akunAda); @endphp
-            <button type="button" wire:click="buatSatuRombel"
-                wire:confirm="Buat akun untuk {{ $jumlahBelum }} siswa {{ $this->rombelTerpilih->nama }} yang belum punya akun?"
+            <button type="button"
+                x-on:click="$dispatch('konfirmasi', {
+                    judul: 'Buat akun siswa?',
+                    pesan: 'Akun dibuat untuk siswa yang belum punya akun. Password awal tampil sekali setelah selesai; cetak atau catat sebelum menutupnya.',
+                    tombol: 'Ya, buat akun',
+                    rincian: @js([['Rombel', $this->rombelTerpilih->nama], ['Siswa', (string) $jumlahBelum]]),
+                    aksi: () => $wire.buatSatuRombel(),
+                })"
                 wire:loading.attr="disabled" wire:target="buatSatuRombel" @disabled($jumlahBelum === 0)
                 class="ml-auto rounded-xl bg-utama-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-utama-700 disabled:cursor-not-allowed disabled:opacity-50">
                 <span wire:loading.remove wire:target="buatSatuRombel">Buat akun satu rombel ({{ $jumlahBelum }})</span>

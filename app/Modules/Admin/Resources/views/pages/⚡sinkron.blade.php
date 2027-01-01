@@ -145,7 +145,12 @@ new #[Layout('admin::layouts.app')] #[Title('Sinkron Dapodik')] class extends Co
             @endcan
         </div>
 
-        <form wire:submit="mulai" class="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/70 lg:col-span-2">
+        <form x-on:submit.prevent="$dispatch('konfirmasi', {
+            judul: 'Mulai sinkron Dapodik?',
+            pesan: 'Data master semester ini diperbarui dari Dapodik. Proses bisa sampai 1 menit; jangan tutup halaman.',
+            tombol: 'Ya, mulai sinkron',
+            aksi: () => $wire.mulai(),
+        })" class="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/70 lg:col-span-2">
             <h2 class="font-bold text-slate-900">Jalankan sinkron</h2>
             <div class="max-w-xs">
                 <label for="semester" class="text-sm font-medium text-slate-700">Kode semester</label>
@@ -156,7 +161,7 @@ new #[Layout('admin::layouts.app')] #[Title('Sinkron Dapodik')] class extends Co
             </div>
 
             <div class="flex flex-wrap items-center gap-3">
-                <button type="submit" wire:confirm="Mulai sinkron Dapodik semester ini? Proses bisa sampai 1 menit."
+                <button type="submit"
                     wire:loading.attr="disabled" wire:target="mulai,paksa" @disabled(! $this->koneksi)
                     class="rounded-xl bg-utama-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-utama-700 disabled:cursor-not-allowed disabled:opacity-50">
                     <span wire:loading.remove wire:target="mulai">Mulai sinkron</span>
@@ -178,8 +183,14 @@ new #[Layout('admin::layouts.app')] #[Title('Sinkron Dapodik')] class extends Co
                     <p class="font-semibold">Sinkron dibatalkan oleh rem pengaman</p>
                     <p class="mt-1">{{ $pesanBatal }}</p>
                     <p class="mt-2 text-xs">Periksa dulu data di Dapodik. Jalankan paksa hanya bila penurunan data memang benar (misalnya kelulusan).</p>
-                    <button type="button" wire:click="paksa"
-                        wire:confirm="Yakin mengabaikan rem pengaman? Data yang tidak ada di Dapodik akan dinonaktifkan."
+                    <button type="button"
+                        x-on:click="$dispatch('konfirmasi', {
+                            judul: 'Abaikan rem pengaman?',
+                            pesan: 'Data yang tidak ada di Dapodik akan dinonaktifkan. Lanjutkan hanya bila penurunan data memang benar, misalnya kelulusan.',
+                            tombol: 'Ya, jalankan paksa',
+                            bahaya: true,
+                            aksi: () => $wire.paksa(),
+                        })"
                         wire:loading.attr="disabled" wire:target="mulai,paksa"
                         class="mt-3 rounded-lg bg-amber-600 px-3 py-2 text-sm font-semibold text-white hover:bg-amber-700 disabled:opacity-50">
                         <span wire:loading.remove wire:target="paksa">Tetap jalankan (abaikan rem pengaman)</span>

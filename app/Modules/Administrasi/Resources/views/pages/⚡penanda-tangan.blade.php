@@ -271,8 +271,15 @@ new #[Layout('administrasi::layouts.app')] #[Title('Pejabat Sekolah')] class ext
                                                 class="text-xs font-semibold text-emerald-700 hover:underline disabled:opacity-50">Simpan scan</button>
                                         @endif
                                         @if ($pratinjau)
-                                            <button type="button" wire:click="hapusScan({{ $penanda->id }})" wire:confirm="Hapus scan tanda tangan {{ $penanda->jabatan }}?"
-                                                class="text-xs font-semibold text-rose-700 hover:underline">Hapus scan</button>
+                                            <button type="button" wire:loading.attr="disabled" wire:target="hapusScan({{ $penanda->id }})"
+                                                x-on:click="$dispatch('konfirmasi', {
+                                                    judul: 'Hapus scan tanda tangan?',
+                                                    pesan: @js('Scan tanda tangan '.$penanda->jabatan.' dihapus; dokumen kembali memakai tanda tangan basah.'),
+                                                    tombol: 'Ya, hapus',
+                                                    bahaya: true,
+                                                    aksi: () => $wire.hapusScan({{ $penanda->id }}),
+                                                })"
+                                                class="text-xs font-semibold text-rose-700 hover:underline disabled:opacity-50">Hapus scan</button>
                                         @endif
                                     </div>
                                 </div>
@@ -280,8 +287,15 @@ new #[Layout('administrasi::layouts.app')] #[Title('Pejabat Sekolah')] class ext
                         </td>
                         <td class="px-4 py-3 text-right">
                             @unless ($this->jabatanTetap($penanda))
-                                <button type="button" wire:click="hapusJabatan({{ $penanda->id }})" wire:confirm="Hapus jabatan {{ $penanda->jabatan }}?"
-                                    class="text-xs font-semibold text-rose-700 hover:underline">Hapus</button>
+                                <button type="button" wire:loading.attr="disabled" wire:target="hapusJabatan({{ $penanda->id }})"
+                                    x-on:click="$dispatch('konfirmasi', {
+                                        judul: 'Hapus jabatan?',
+                                        pesan: @js('Jabatan '.$penanda->jabatan.' beserta pejabatnya dihapus dari daftar penanda tangan.'),
+                                        tombol: 'Ya, hapus',
+                                        bahaya: true,
+                                        aksi: () => $wire.hapusJabatan({{ $penanda->id }}),
+                                    })"
+                                    class="text-xs font-semibold text-rose-700 hover:underline disabled:opacity-50">Hapus</button>
                             @endunless
                         </td>
                     </tr>

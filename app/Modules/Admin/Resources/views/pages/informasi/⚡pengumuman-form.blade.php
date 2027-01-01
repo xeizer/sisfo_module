@@ -233,9 +233,18 @@ new #[Layout('admin::layouts.app')] #[Title('Tulis pengumuman')] class extends C
             <h1 class="mt-1 text-xl font-extrabold tracking-tight text-slate-900">{{ $pengumuman ? 'Ubah pengumuman' : 'Tulis pengumuman' }}</h1>
         </div>
         <div class="flex flex-wrap gap-2">
-            <button type="button" wire:click="simpanDraf" wire:loading.attr="disabled" wire:target="simpanDraf,terbitkan,lampiran"
+            <button type="button" wire:loading.attr="disabled" wire:target="simpanDraf,terbitkan,lampiran"
                 class="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-50"
-                @if ($sudahTayang) wire:confirm="Jadikan draf? Pengumuman akan hilang dari halaman publik sampai diterbitkan lagi." @endif>
+                @if ($sudahTayang)
+                    x-on:click="$dispatch('konfirmasi', {
+                        judul: 'Jadikan draf?',
+                        pesan: 'Pengumuman akan hilang dari halaman publik sampai diterbitkan lagi.',
+                        tombol: 'Ya, jadikan draf',
+                        aksi: () => $wire.simpanDraf(),
+                    })"
+                @else
+                    wire:click="simpanDraf"
+                @endif>
                 <span wire:loading.remove wire:target="simpanDraf">{{ $sudahTayang ? 'Jadikan draf' : 'Simpan draf' }}</span>
                 <span wire:loading wire:target="simpanDraf">Menyimpan...</span>
             </button>
@@ -325,12 +334,27 @@ new #[Layout('admin::layouts.app')] #[Title('Tulis pengumuman')] class extends C
                 <p class="mt-1 text-xs text-slate-500">PDF/JPG/PNG, maks. 5 MB. Tersimpan saat pengumuman disimpan dan menggantikan lampiran lama. <span wire:loading wire:target="lampiran">Mengunggah...</span></p>
                 @error('lampiran') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                 @if ($pengumuman?->lampiran && ! $lampiran)
-                    <button type="button" wire:click="hapusLampiran" wire:confirm="Hapus lampiran pengumuman ini?" class="mt-2 text-xs font-semibold text-rose-700 hover:underline">Hapus lampiran</button>
+                    <button type="button" wire:loading.attr="disabled" wire:target="hapusLampiran"
+                        x-on:click="$dispatch('konfirmasi', {
+                            judul: 'Hapus lampiran?',
+                            pesan: 'Lampiran pengumuman ini dihapus dari server.',
+                            tombol: 'Ya, hapus',
+                            bahaya: true,
+                            aksi: () => $wire.hapusLampiran(),
+                        })"
+                        class="mt-2 text-xs font-semibold text-rose-700 hover:underline">Hapus lampiran</button>
                 @endif
             </div>
 
             @if ($pengumuman)
-                <button type="button" wire:click="hapus" wire:confirm="Hapus pengumuman ini? Lampirannya ikut dihapus dan tidak bisa dikembalikan."
+                <button type="button"
+                    x-on:click="$dispatch('konfirmasi', {
+                        judul: 'Hapus pengumuman?',
+                        pesan: 'Pengumuman ini dihapus. Lampirannya ikut dihapus dan tidak bisa dikembalikan.',
+                        tombol: 'Ya, hapus',
+                        bahaya: true,
+                        aksi: () => $wire.hapus(),
+                    })"
                     wire:loading.attr="disabled" wire:target="hapus" class="w-full rounded-lg py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50">
                     <span wire:loading.remove wire:target="hapus">Hapus pengumuman</span>
                     <span wire:loading wire:target="hapus">Menghapus...</span>

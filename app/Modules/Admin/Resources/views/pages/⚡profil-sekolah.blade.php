@@ -608,7 +608,14 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
                     <p class="mt-1 text-xs text-slate-500">JPG/PNG/WebP, maks. 2 MB, minimal 800×400 px. Mendatar lebih baik. <span wire:loading wire:target="fotoHero">Mengunggah...</span></p>
                     @error('fotoHero') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                     @if (\App\Models\Pengaturan::urlBerkas(\App\Models\Pengaturan::FOTO_HERO))
-                        <button type="button" wire:click="hapusFoto('hero')" wire:confirm="Hapus foto hero? Bagian atas kembali memakai warna gradasi." class="mt-2 text-xs font-semibold text-rose-700 hover:underline">Hapus foto hero</button>
+                        <button type="button" wire:loading.attr="disabled" wire:target="hapusFoto('hero')"
+                        x-on:click="$dispatch('konfirmasi', {
+                            judul: 'Hapus foto hero?',
+                            pesan: 'Bagian atas beranda kembali memakai warna gradasi.',
+                            tombol: 'Ya, hapus',
+                            bahaya: true,
+                            aksi: () => $wire.hapusFoto('hero'),
+                        })" class="mt-2 text-xs font-semibold text-rose-700 hover:underline">Hapus foto hero</button>
                     @endif
                 </div>
 
@@ -714,7 +721,14 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
                     <p class="mt-1 text-xs text-slate-500">JPG/PNG/WebP, maks. 2 MB, minimal 300×300 px. Potret (tegak) lebih baik. <span wire:loading wire:target="fotoKepsek">Mengunggah...</span></p>
                     @error('fotoKepsek') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                     @if (\App\Models\Pengaturan::urlBerkas(\App\Models\Pengaturan::FOTO_KEPSEK))
-                        <button type="button" wire:click="hapusFoto('kepsek')" wire:confirm="Hapus foto kepala sekolah?" class="mt-2 text-xs font-semibold text-rose-700 hover:underline">Hapus foto</button>
+                        <button type="button" wire:loading.attr="disabled" wire:target="hapusFoto('kepsek')"
+                        x-on:click="$dispatch('konfirmasi', {
+                            judul: 'Hapus foto kepala sekolah?',
+                            pesan: 'Foto kepala sekolah dihapus dari beranda.',
+                            tombol: 'Ya, hapus',
+                            bahaya: true,
+                            aksi: () => $wire.hapusFoto('kepsek'),
+                        })" class="mt-2 text-xs font-semibold text-rose-700 hover:underline">Hapus foto</button>
                     @endif
                 </div>
 
@@ -776,7 +790,14 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
                                 <span wire:loading wire:target="logoProgram.{{ $indeks }}" class="text-xs text-slate-500">Mengunggah...</span>
                                 @error('logoProgram.'.$indeks) <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                                 @if ($info['logo'] ?? null)
-                                    <button type="button" wire:click="hapusLogoProgram({{ $indeks }})" wire:confirm="Hapus logo program keahlian ini?" class="mt-1 text-xs font-semibold text-rose-700 hover:underline">Hapus logo</button>
+                                    <button type="button" wire:loading.attr="disabled" wire:target="hapusLogoProgram({{ $indeks }})"
+                                    x-on:click="$dispatch('konfirmasi', {
+                                        judul: 'Hapus logo program keahlian?',
+                                        pesan: 'Logo program keahlian ini dihapus dari beranda.',
+                                        tombol: 'Ya, hapus',
+                                        bahaya: true,
+                                        aksi: () => $wire.hapusLogoProgram({{ $indeks }}),
+                                    })" class="mt-1 text-xs font-semibold text-rose-700 hover:underline">Hapus logo</button>
                                 @endif
                             </div>
                             <div>
@@ -791,7 +812,14 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
                                 <span wire:loading wire:target="fotoProgram.{{ $indeks }}" class="text-xs text-slate-500">Mengunggah...</span>
                                 @error('fotoProgram.'.$indeks) <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                                 @if ($info['foto'] ?? null)
-                                    <button type="button" wire:click="hapusFotoProgram({{ $indeks }})" wire:confirm="Hapus foto program keahlian ini?" class="mt-1 text-xs font-semibold text-rose-700 hover:underline">Hapus foto</button>
+                                    <button type="button" wire:loading.attr="disabled" wire:target="hapusFotoProgram({{ $indeks }})"
+                                    x-on:click="$dispatch('konfirmasi', {
+                                        judul: 'Hapus foto program keahlian?',
+                                        pesan: 'Foto program keahlian ini dihapus dari beranda.',
+                                        tombol: 'Ya, hapus',
+                                        bahaya: true,
+                                        aksi: () => $wire.hapusFotoProgram({{ $indeks }}),
+                                    })" class="mt-1 text-xs font-semibold text-rose-700 hover:underline">Hapus foto</button>
                                 @endif
                             </div>
                             <div class="space-y-3">
@@ -855,7 +883,14 @@ new #[Layout('admin::layouts.app')] #[Title('Profil Sekolah')] class extends Com
                                         <div class="mt-2 flex items-center gap-3 text-xs font-semibold">
                                             <button type="button" wire:click="geserGaleri({{ $indeks }}, -1)" wire:loading.attr="disabled" @disabled($loop->first) class="text-slate-600 hover:text-utama-700 disabled:opacity-30" aria-label="Naikkan">↑ Naik</button>
                                             <button type="button" wire:click="geserGaleri({{ $indeks }}, 1)" wire:loading.attr="disabled" @disabled($loop->last) class="text-slate-600 hover:text-utama-700 disabled:opacity-30" aria-label="Turunkan">↓ Turun</button>
-                                            <button type="button" wire:click="hapusGaleri({{ $indeks }})" wire:confirm="Hapus foto ini dari galeri?" wire:loading.attr="disabled" class="ml-auto text-rose-700 hover:underline">Hapus</button>
+                                            <button type="button" wire:loading.attr="disabled" wire:target="hapusGaleri({{ $indeks }})"
+                                            x-on:click="$dispatch('konfirmasi', {
+                                                judul: 'Hapus foto dari galeri?',
+                                                pesan: 'Foto ini dihapus dari galeri beranda.',
+                                                tombol: 'Ya, hapus',
+                                                bahaya: true,
+                                                aksi: () => $wire.hapusGaleri({{ $indeks }}),
+                                            })" class="ml-auto text-rose-700 hover:underline disabled:opacity-50">Hapus</button>
                                         </div>
                                     </div>
                                 </li>

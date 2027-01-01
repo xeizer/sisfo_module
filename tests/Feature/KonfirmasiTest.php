@@ -13,9 +13,6 @@ class KonfirmasiTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** Modul yang seluruh konfirmasinya sudah memakai dialog bersama. */
-    private const array MODUL_BERSIH = ['Sarpras'];
-
     public function test_halaman_livewire_memuat_dialog_konfirmasi_bersama(): void
     {
         $waka = User::factory()->create()->assignRole(Peran::WakaSarpras->value);
@@ -26,13 +23,26 @@ class KonfirmasiTest extends TestCase
             ->assertSee('x-on:konfirmasi.window', false);
     }
 
-    public function test_modul_yang_sudah_bersih_tidak_memakai_wire_confirm_lagi(): void
+    public function test_tidak_ada_lagi_wire_confirm_di_tampilan(): void
     {
-        foreach (self::MODUL_BERSIH as $modul) {
-            foreach (File::allFiles(app_path("Modules/{$modul}/Resources/views")) as $berkas) {
-                $this->assertStringNotContainsString('wire:confirm', $berkas->getContents(), "{$berkas->getRelativePathname()} masih memakai wire:confirm; pakai dialog <x-sisfo.konfirmasi>.");
-            }
+        $berkasTampilan = collect([app_path('Modules'), resource_path('views')])
+            ->flatMap(fn (string $folder): array => File::allFiles($folder))
+            ->filter(fn ($berkas): bool => str_ends_with($berkas->getFilename(), '.blade.php'));
+
+        $this->assertNotEmpty($berkasTampilan);
+        foreach ($berkasTampilan as $berkas) {
+            $this->assertDoesNotMatchRegularExpression('/wire:confirm[.\w]*=/', $berkas->getContents(), "{$berkas->getRelativePathname()} masih memakai wire:confirm; pakai dialog <x-sisfo.konfirmasi>.");
         }
+    }
+
+    public function test_sinkron_mengonfirmasi_lewat_form_sehingga_enter_juga_ditanya(): void
+    {
+        $admin = User::factory()->create()->assignRole(Peran::Admin->value);
+
+        $this->actingAs($admin)->get(route('admin.sinkron'))
+            ->assertOk()
+            ->assertSee('<form x-on:submit.prevent="$dispatch(\'konfirmasi\'', false)
+            ->assertDontSee('wire:submit="mulai"', false);
     }
 
     public function test_teks_konfirmasi_dari_data_pengguna_di_escape(): void

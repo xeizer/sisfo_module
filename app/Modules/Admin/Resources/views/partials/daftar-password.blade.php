@@ -11,7 +11,14 @@
         </div>
         <div class="flex gap-2">
             <button type="button" onclick="window.print()" class="rounded-lg bg-amber-600 px-3 py-2 text-sm font-semibold text-white hover:bg-amber-700">Cetak kartu akun</button>
-            <button type="button" wire:click="tutupHasil" wire:confirm="Sudah dicetak atau dicatat? Password tidak bisa ditampilkan lagi."
+            <button type="button" wire:loading.attr="disabled" wire:target="tutupHasil"
+                x-on:click="$dispatch('konfirmasi', {
+                    judul: 'Sudah dicetak atau dicatat?',
+                    pesan: 'Setelah ditutup, password awal tidak bisa ditampilkan lagi. Akun yang belum tercatat harus direset ulang.',
+                    tombol: 'Ya, sudah dicatat',
+                    bahaya: true,
+                    aksi: () => $wire.tutupHasil(),
+                })"
                 class="rounded-lg px-3 py-2 text-sm font-semibold text-amber-800 hover:bg-amber-100">Selesai, tutup</button>
         </div>
     </div>

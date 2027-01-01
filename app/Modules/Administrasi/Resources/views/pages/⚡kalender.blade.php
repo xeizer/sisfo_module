@@ -270,7 +270,15 @@ new #[Layout('administrasi::layouts.app')] #[Title('Kalender Akademik')] class e
                             @if ($bolehKelola)
                                 <div class="mt-1 flex gap-3">
                                     <button type="button" wire:click="bukaUbah({{ $agenda->id }})" class="text-xs font-semibold text-emerald-700 hover:underline">Ubah</button>
-                                    <button type="button" wire:click="hapus({{ $agenda->id }})" wire:confirm="Hapus agenda &quot;{{ $agenda->judul }}&quot;?" class="text-xs font-semibold text-rose-700 hover:underline">Hapus</button>
+                                    <button type="button" wire:loading.attr="disabled" wire:target="hapus({{ $agenda->id }})"
+                                        x-on:click="$dispatch('konfirmasi', {
+                                            judul: 'Hapus agenda?',
+                                            pesan: @js('Agenda "'.$agenda->judul.'" dihapus dari kalender.'),
+                                            tombol: 'Ya, hapus',
+                                            bahaya: true,
+                                            aksi: () => $wire.hapus({{ $agenda->id }}),
+                                        })"
+                                        class="text-xs font-semibold text-rose-700 hover:underline disabled:opacity-50">Hapus</button>
                                 </div>
                             @endif
                         </li>

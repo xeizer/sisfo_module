@@ -258,15 +258,36 @@ new #[Layout('admin::layouts.app')] #[Title('Pengguna')] class extends Component
                                 <td class="whitespace-nowrap px-4 py-3 text-right">
                                     <div class="inline-flex flex-wrap justify-end gap-1">
                                         @can('kelola', $akun)
-                                            <button type="button" wire:click="ubahStatus({{ $akun->id }})"
-                                                wire:confirm="{{ $akun->aktif ? 'Nonaktifkan akun '.$akun->name.'? Pengguna ini tidak akan bisa login.' : 'Aktifkan kembali akun '.$akun->name.'?' }}"
+                                            <button type="button"
+                                                @if ($akun->aktif)
+                                                    x-on:click="$dispatch('konfirmasi', {
+                                                        judul: 'Nonaktifkan akun?',
+                                                        pesan: @js($akun->name.' tidak akan bisa login sampai akunnya diaktifkan lagi.'),
+                                                        tombol: 'Ya, nonaktifkan',
+                                                        bahaya: true,
+                                                        aksi: () => $wire.ubahStatus({{ $akun->id }}),
+                                                    })"
+                                                @else
+                                                    x-on:click="$dispatch('konfirmasi', {
+                                                        judul: 'Aktifkan kembali akun?',
+                                                        pesan: @js($akun->name.' bisa login lagi dengan password yang terakhir dipakai.'),
+                                                        tombol: 'Ya, aktifkan',
+                                                        aksi: () => $wire.ubahStatus({{ $akun->id }}),
+                                                    })"
+                                                @endif
                                                 wire:loading.attr="disabled" wire:target="ubahStatus({{ $akun->id }})"
                                                 class="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100 disabled:opacity-50">
                                                 <span wire:loading.remove wire:target="ubahStatus({{ $akun->id }})">{{ $akun->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</span>
                                                 <span wire:loading wire:target="ubahStatus({{ $akun->id }})">Memproses...</span>
                                             </button>
-                                            <button type="button" wire:click="resetPassword({{ $akun->id }})"
-                                                wire:confirm="Reset password {{ $akun->name }}? Password lama tidak bisa dipakai lagi."
+                                            <button type="button"
+                                                x-on:click="$dispatch('konfirmasi', {
+                                                    judul: 'Reset password?',
+                                                    pesan: @js('Password '.$akun->name.' diganti dengan password baru. Password lama tidak bisa dipakai lagi.'),
+                                                    tombol: 'Ya, reset password',
+                                                    bahaya: true,
+                                                    aksi: () => $wire.resetPassword({{ $akun->id }}),
+                                                })"
                                                 wire:loading.attr="disabled" wire:target="resetPassword({{ $akun->id }})"
                                                 class="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100 disabled:opacity-50">
                                                 <span wire:loading.remove wire:target="resetPassword({{ $akun->id }})">Reset password</span>
@@ -275,8 +296,23 @@ new #[Layout('admin::layouts.app')] #[Title('Pengguna')] class extends Component
                                         @endcan
                                         @can('aturAdmin', $akun)
                                             @php $sudahAdmin = $akun->hasRole(Peran::Admin->value); @endphp
-                                            <button type="button" wire:click="aturAdmin({{ $akun->id }})"
-                                                wire:confirm="{{ $sudahAdmin ? 'Cabut status admin dari '.$akun->name.'?' : 'Jadikan '.$akun->name.' admin? Admin bisa mengelola pengguna lain.' }}"
+                                            <button type="button"
+                                                @if ($sudahAdmin)
+                                                    x-on:click="$dispatch('konfirmasi', {
+                                                        judul: 'Cabut status admin?',
+                                                        pesan: @js($akun->name.' tidak lagi bisa membuka halaman Admin.'),
+                                                        tombol: 'Ya, cabut admin',
+                                                        bahaya: true,
+                                                        aksi: () => $wire.aturAdmin({{ $akun->id }}),
+                                                    })"
+                                                @else
+                                                    x-on:click="$dispatch('konfirmasi', {
+                                                        judul: 'Jadikan admin?',
+                                                        pesan: @js($akun->name.' akan menjadi admin dan bisa mengelola pengguna lain.'),
+                                                        tombol: 'Ya, jadikan admin',
+                                                        aksi: () => $wire.aturAdmin({{ $akun->id }}),
+                                                    })"
+                                                @endif
                                                 wire:loading.attr="disabled" wire:target="aturAdmin({{ $akun->id }})"
                                                 @class([
                                                     'rounded-lg px-2.5 py-1.5 text-xs font-semibold ring-1 disabled:opacity-50',

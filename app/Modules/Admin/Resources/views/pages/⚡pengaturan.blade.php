@@ -286,7 +286,14 @@ new #[Layout('admin::layouts.app')] #[Title('Pengaturan')] class extends Compone
                     <button type="submit" wire:loading.attr="disabled" wire:target="logo,simpanLogo" class="rounded-lg bg-utama-600 px-4 py-2 text-sm font-semibold text-white hover:bg-utama-700 disabled:opacity-50">
                         <span wire:loading.remove wire:target="simpanLogo">Simpan logo</span><span wire:loading wire:target="simpanLogo">Menyimpan...</span>
                     </button>
-                    <button type="button" wire:click="pakaiLogoBawaan" wire:confirm="Kembali memakai logo bawaan? Logo unggahan akan dihapus."
+                    <button type="button"
+                        x-on:click="$dispatch('konfirmasi', {
+                            judul: 'Pakai logo bawaan?',
+                            pesan: 'Logo unggahan dihapus dan aplikasi kembali memakai logo bawaan.',
+                            tombol: 'Ya, pakai bawaan',
+                            bahaya: true,
+                            aksi: () => $wire.pakaiLogoBawaan(),
+                        })"
                         wire:loading.attr="disabled" wire:target="pakaiLogoBawaan" class="rounded-lg px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100 disabled:opacity-50">Pakai logo bawaan</button>
                 </div>
             </form>

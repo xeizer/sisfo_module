@@ -152,8 +152,14 @@ new #[Layout('admin::layouts.app')] #[Title('Berita')] class extends Component
                                 <td class="whitespace-nowrap px-4 py-3 text-right">
                                     <div class="inline-flex gap-1">
                                         <a href="{{ route('admin.berita.ubah', $item) }}" wire:navigate class="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-utama-700 ring-1 ring-utama-200 hover:bg-utama-50">Ubah</a>
-                                        <button type="button" wire:click="hapus({{ $item->id }})"
-                                            wire:confirm="Hapus berita &quot;{{ $item->judul }}&quot;? Foto sampulnya ikut dihapus dan tidak bisa dikembalikan."
+                                        <button type="button"
+                                            x-on:click="$dispatch('konfirmasi', {
+                                                judul: 'Hapus berita?',
+                                                pesan: @js('"'.$item->judul.'" dihapus. Foto sampulnya ikut dihapus dan tidak bisa dikembalikan.'),
+                                                tombol: 'Ya, hapus',
+                                                bahaya: true,
+                                                aksi: () => $wire.hapus({{ $item->id }}),
+                                            })"
                                             wire:loading.attr="disabled" wire:target="hapus({{ $item->id }})"
                                             class="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-50 disabled:opacity-50">
                                             <span wire:loading.remove wire:target="hapus({{ $item->id }})">Hapus</span>

@@ -219,9 +219,18 @@ new #[Layout('admin::layouts.app')] #[Title('Tulis berita')] class extends Compo
             <h1 class="mt-1 text-xl font-extrabold tracking-tight text-slate-900">{{ $berita ? 'Ubah berita' : 'Tulis berita' }}</h1>
         </div>
         <div class="flex flex-wrap gap-2">
-            <button type="button" wire:click="simpanDraf" wire:loading.attr="disabled" wire:target="simpanDraf,terbitkan,fotoSampul"
+            <button type="button" wire:loading.attr="disabled" wire:target="simpanDraf,terbitkan,fotoSampul"
                 class="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-50"
-                @if ($sudahTayang) wire:confirm="Jadikan draf? Berita akan hilang dari halaman publik sampai diterbitkan lagi." @endif>
+                @if ($sudahTayang)
+                    x-on:click="$dispatch('konfirmasi', {
+                        judul: 'Jadikan draf?',
+                        pesan: 'Berita akan hilang dari halaman publik sampai diterbitkan lagi.',
+                        tombol: 'Ya, jadikan draf',
+                        aksi: () => $wire.simpanDraf(),
+                    })"
+                @else
+                    wire:click="simpanDraf"
+                @endif>
                 <span wire:loading.remove wire:target="simpanDraf">{{ $sudahTayang ? 'Jadikan draf' : 'Simpan draf' }}</span>
                 <span wire:loading wire:target="simpanDraf">Menyimpan...</span>
             </button>
@@ -300,12 +309,27 @@ new #[Layout('admin::layouts.app')] #[Title('Tulis berita')] class extends Compo
                 <p class="mt-1 text-xs text-slate-500">JPG/PNG/WebP, maks. 2 MB, minimal 600×300 px. Tersimpan saat berita disimpan. <span wire:loading wire:target="fotoSampul">Mengunggah...</span></p>
                 @error('fotoSampul') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                 @if ($berita?->foto_sampul && ! $fotoSampul)
-                    <button type="button" wire:click="hapusFotoSampul" wire:confirm="Hapus foto sampul berita ini?" class="mt-2 text-xs font-semibold text-rose-700 hover:underline">Hapus foto sampul</button>
+                    <button type="button" wire:loading.attr="disabled" wire:target="hapusFotoSampul"
+                        x-on:click="$dispatch('konfirmasi', {
+                            judul: 'Hapus foto sampul?',
+                            pesan: 'Foto sampul berita ini dihapus dari server.',
+                            tombol: 'Ya, hapus',
+                            bahaya: true,
+                            aksi: () => $wire.hapusFotoSampul(),
+                        })"
+                        class="mt-2 text-xs font-semibold text-rose-700 hover:underline">Hapus foto sampul</button>
                 @endif
             </div>
 
             @if ($berita)
-                <button type="button" wire:click="hapus" wire:confirm="Hapus berita ini? Foto sampulnya ikut dihapus dan tidak bisa dikembalikan."
+                <button type="button"
+                    x-on:click="$dispatch('konfirmasi', {
+                        judul: 'Hapus berita?',
+                        pesan: 'Berita ini dihapus. Foto sampulnya ikut dihapus dan tidak bisa dikembalikan.',
+                        tombol: 'Ya, hapus',
+                        bahaya: true,
+                        aksi: () => $wire.hapus(),
+                    })"
                     wire:loading.attr="disabled" wire:target="hapus" class="w-full rounded-lg py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50">
                     <span wire:loading.remove wire:target="hapus">Hapus berita</span>
                     <span wire:loading wire:target="hapus">Menghapus...</span>

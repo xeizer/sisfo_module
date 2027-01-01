@@ -338,8 +338,14 @@ new #[Layout('admin::layouts.app')] #[Title('Hak Akses')] class extends Componen
             <p class="font-semibold text-slate-900">Role otomatis dari Dapodik</p>
             <p class="mt-0.5 text-slate-600">Akun baru otomatis mendapat role: siswa → Siswa; guru → Guru (+ Guru BK untuk jabatan Bimbingan Konseling); kepala sekolah → Kepala Sekolah + Guru; tenaga kependidikan → Tata Usaha. Role lain diberikan manual. Untuk akun yang dibuat sebelum aturan ini, jalankan tombol di samping (hanya menambah role, tidak mencabut).</p>
         </div>
-        <button type="button" wire:click="terapkanPeranOtomatis" @disabled($this->jumlahAkunMaster === 0)
-            wire:confirm="Terapkan role otomatis ke {{ $this->jumlahAkunMaster }} akun GTK dan siswa? Role yang sudah ada tidak dicabut."
+        <button type="button" @disabled($this->jumlahAkunMaster === 0)
+            x-on:click="$dispatch('konfirmasi', {
+                judul: 'Terapkan role otomatis?',
+                pesan: 'Role otomatis diberikan ke akun GTK dan siswa lama. Role yang sudah ada tidak dicabut.',
+                tombol: 'Ya, terapkan',
+                rincian: @js([['Akun', number_format($this->jumlahAkunMaster, 0, ',', '.')]]),
+                aksi: () => $wire.terapkanPeranOtomatis(),
+            })"
             wire:loading.attr="disabled" wire:target="terapkanPeranOtomatis"
             class="shrink-0 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-utama-700 ring-1 ring-utama-200 hover:bg-utama-50 disabled:opacity-50">
             <span wire:loading.remove wire:target="terapkanPeranOtomatis">Terapkan ke {{ number_format($this->jumlahAkunMaster, 0, ',', '.') }} akun lama</span>
@@ -499,7 +505,14 @@ new #[Layout('admin::layouts.app')] #[Title('Hak Akses')] class extends Componen
                                         <span class="block truncate font-medium text-slate-900">{{ $user->name }}@unless ($user->aktif) <span class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">Nonaktif</span>@endunless</span>
                                         <span class="block truncate text-xs text-slate-500">{{ $user->username ?? $user->email }}</span>
                                     </span>
-                                    <button type="button" wire:click="keluarkan({{ $user->id }})" wire:confirm="Keluarkan {{ $user->name }} dari role {{ $this->labelRole($roleDipilih) }}?"
+                                    <button type="button"
+                                        x-on:click="$dispatch('konfirmasi', {
+                                            judul: 'Keluarkan dari role?',
+                                            pesan: @js($user->name.' dikeluarkan dari role '.$this->labelRole($roleDipilih).' dan kehilangan izin dari role ini.'),
+                                            tombol: 'Ya, keluarkan',
+                                            bahaya: true,
+                                            aksi: () => $wire.keluarkan({{ $user->id }}),
+                                        })"
                                         wire:loading.attr="disabled" wire:target="keluarkan({{ $user->id }})"
                                         class="shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-50 disabled:opacity-50">
                                         <span wire:loading.remove wire:target="keluarkan({{ $user->id }})">Keluarkan</span>
@@ -519,8 +532,15 @@ new #[Layout('admin::layouts.app')] #[Title('Hak Akses')] class extends Componen
                         <section class="rounded-xl bg-rose-50/60 p-4 ring-1 ring-rose-200">
                             <h3 class="text-xs font-semibold uppercase tracking-wider text-rose-700">Hapus role</h3>
                             <p class="mt-1 text-rose-800">{{ $this->anggota->total() }} pengguna akan kehilangan izin dari role ini.</p>
-                            <button type="button" wire:click="hapusRole"
-                                wire:confirm="Hapus role {{ $this->labelRole($roleDipilih) }}? {{ $this->anggota->total() }} pengguna akan kehilangan izin dari role ini."
+                            <button type="button"
+                                x-on:click="$dispatch('konfirmasi', {
+                                    judul: 'Hapus role?',
+                                    pesan: @js('Role '.$this->labelRole($roleDipilih).' dihapus. Semua anggotanya kehilangan izin dari role ini.'),
+                                    tombol: 'Ya, hapus role',
+                                    bahaya: true,
+                                    rincian: @js([['Anggota', (string) $this->anggota->total()]]),
+                                    aksi: () => $wire.hapusRole(),
+                                })"
                                 wire:loading.attr="disabled" wire:target="hapusRole"
                                 class="mt-3 rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50">
                                 <span wire:loading.remove wire:target="hapusRole">Hapus role</span>
