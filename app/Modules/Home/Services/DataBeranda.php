@@ -11,6 +11,8 @@ use App\Modules\Master\Models\Rombel;
 use App\Modules\Master\Models\Sekolah;
 use App\Modules\Master\Models\Semester;
 use App\Modules\Master\Models\Siswa;
+use App\Modules\Sarpras\Models\Kategori;
+use App\Modules\Sarpras\Models\Unit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -26,6 +28,8 @@ class DataBeranda
     private const string KUNCI_CACHE_STATISTIK = 'home.statistik';
 
     private const int DETIK_CACHE_STATISTIK = 600;
+
+    private const string KUNCI_CACHE_SARANA = 'home.sarana';
 
     public function sekolah(): ?Sekolah
     {
@@ -46,6 +50,31 @@ class DataBeranda
             'rombel' => $this->rombelKelasAktif()->count(),
             'program' => count(array_filter(array_column($this->programKeahlian(), 'kode'))),
         ]);
+    }
+
+    /**
+     * Jumlah unit aktif per kategori Sarpras yang dipilih tampil di beranda (cache 10 menit).
+     * Hanya angka agregat; kategori dengan 0 unit tidak ikut.
+     *
+     * @return list<array{nama: string, jumlah: int}>
+     */
+    public function sarana(): array
+    {
+        return Cache::remember(self::KUNCI_CACHE_SARANA, self::DETIK_CACHE_STATISTIK, function (): array {
+            $hasil = [];
+
+            foreach (Kategori::query()->where('tampil_beranda', true)->where('aktif', true)->orderBy('urutan')->orderBy('nama')->get(['id', 'nama']) as $kategori) {
+                $jumlah = (int) Unit::query()->yangAktif()
+                    ->whereHas('barang.kategori', fn (Builder $kueri) => $kueri->whereKey($kategori->id))
+                    ->sum('jumlah');
+
+                if ($jumlah > 0) {
+                    $hasil[] = ['nama' => $kategori->nama, 'jumlah' => $jumlah];
+                }
+            }
+
+            return $hasil;
+        });
     }
 
     /**
@@ -328,6 +357,7 @@ class DataBeranda
         $layanan = [
             ['nama' => 'Saya', 'deskripsi' => 'Akun dan profil pengguna.', 'url' => route('saya.profil'), 'segera' => false],
             ['nama' => 'Administrasi', 'deskripsi' => 'Persuratan dan dokumen administrasi sekolah.', 'url' => route('administrasi.beranda'), 'segera' => false],
+            ['nama' => 'Sarana Prasarana', 'deskripsi' => 'Inventaris barang dan sarana sekolah.', 'url' => route('sarpras.beranda'), 'segera' => false],
         ];
 
         foreach (config('sisfo.modul_segera', []) as $kode => $modul) {

@@ -116,6 +116,14 @@
                     </div>
                 @endforeach
             </dl>
+            @if ($sarana !== [])
+                <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 border-t border-slate-100 px-5 py-4" aria-label="Sarana sekolah">
+                    <span class="w-full text-center text-xs font-semibold tracking-widest text-slate-400 uppercase sm:w-auto">Sarana</span>
+                    @foreach ($sarana as $satuSarana)
+                        <p class="text-sm text-slate-600"><b class="text-lg font-extrabold text-slate-900">{{ $angka($satuSarana['jumlah']) }}</b> {{ $satuSarana['nama'] }}</p>
+                    @endforeach
+                </div>
+            @endif
             @if ($logoProgram !== [])
                 <div class="flex flex-wrap items-center justify-center gap-x-8 gap-y-4 border-t border-slate-100 px-5 py-4">
                     <span class="w-full text-center text-xs font-semibold tracking-widest text-slate-400 uppercase sm:w-auto">Program keahlian</span>

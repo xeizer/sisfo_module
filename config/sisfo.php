@@ -2,6 +2,7 @@
 
 use App\Modules\Admin\Enums\IzinAdmin;
 use App\Modules\Administrasi\Enums\IzinAdministrasi;
+use App\Modules\Sarpras\Enums\IzinSarpras;
 
 return [
 
@@ -71,6 +72,7 @@ return [
     'izin' => [
         'Admin' => IzinAdmin::class,
         'Administrasi' => IzinAdministrasi::class,
+        'Sarpras' => IzinSarpras::class,
     ],
 
     'modul_segera' => [
@@ -81,7 +83,6 @@ return [
         'presensi' => ['nama' => 'Presensi', 'deskripsi' => 'Kehadiran siswa dan guru.'],
         'kesiswaan' => ['nama' => 'Kesiswaan', 'deskripsi' => 'Tata tertib, pelanggaran, dan prestasi siswa.'],
         'jurusan' => ['nama' => 'Jurusan', 'deskripsi' => 'Informasi dan kegiatan program keahlian.'],
-        'sarpras' => ['nama' => 'Sarana Prasarana', 'deskripsi' => 'Inventaris dan peminjaman sarana prasarana.'],
         'spmb' => ['nama' => 'SPMB', 'deskripsi' => 'Sistem penerimaan murid baru.'],
     ],
 

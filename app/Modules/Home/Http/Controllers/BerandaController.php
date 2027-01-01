@@ -17,6 +17,7 @@ class BerandaController extends Controller
         return view('home::beranda', [
             'sekolah' => $data->sekolah(),
             'statistik' => $data->statistik(),
+            'sarana' => $data->sarana(),
             'kepalaSekolah' => $data->kepalaSekolah(),
             'programKeahlian' => $data->programKeahlian(),
             'alamat' => $data->alamat(),

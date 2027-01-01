@@ -14,6 +14,7 @@
                 ['label' => 'Beranda Sekolah', 'url' => route('home')],
                 ['label' => 'Saya', 'url' => route('saya.profil')],
                 ['label' => 'Admin', 'url' => route('admin.beranda'), 'izin' => \App\Modules\Admin\Enums\IzinAdmin::AksesAdmin->value],
+                ['label' => 'Sarana Prasarana', 'url' => route('sarpras.beranda'), 'izin' => \App\Modules\Sarpras\Enums\IzinSarpras::AksesSarpras->value],
                 ...collect(config('sisfo.modul_segera', []))
                     ->map(fn (array $modul, string $kode): array => ['label' => $modul['nama'], 'url' => route('segera.'.$kode)])
                     ->values()
